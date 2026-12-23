@@ -1,18 +1,22 @@
 # kidsgames
 
-## Peachy Salon
+Games for kids. No ads, no accounts, no tracking. Progress is saved on the device.
 
-A hair, makeup and dress-up salon for kids. No ads, no accounts, no tracking. Looks and photos are saved on the device.
+- **Peachy Salon**: a hair, makeup and dress-up salon. Clients ask for a look in pictures; there are no timers and no way to lose.
+- **Mow & Grow**: mow, trim, edge, blow leaves and water flowers in eight yards, and earn coins for new mowers and drivers.
 
-- Cut, dye, wash, curl and brush hair, or tie it into ponytails, braids and buns
-- Makeup, face paint, stickers, clips, outfits and a nail salon
-- Clients ask for a look in pictures; there are no timers and no way to lose
-- Make your own friends, and take before-and-after photos
-
-**Play on iPad:** open the game's web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time the game is opened.
+**Play on iPad:** open the web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time it is opened.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole game |
+| `index.html` | The page for picking a game |
+| `games.js` | The list of games |
+| `peachy-salon/`, `mow-and-grow/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
 | `sw.js` | Offline support |
 | `manifest.webmanifest`, `icon-*.png` | Home Screen name and icons |
+
+## Adding a game
+
+1. Put it in its own folder as `index.html`, with a 4:3 picture called `cover.jpg`.
+2. Add a line for it in `games.js`.
+3. Give the game a button that goes back to `../index.html`; there is no browser back button once it is on the Home Screen.

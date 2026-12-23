@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<meta name="apple-mobile-web-app-title" content="Peachy Salon">
+<meta name="apple-mobile-web-app-title" content="Kids Games">
 <title>Peachy Salon</title>
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-180.png">
 <!-- Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -334,6 +334,7 @@ const art={
  shirt:p('M31 16Q50 32 69 16L94 36L80 55L70 48L72 89H28L30 48L20 55L6 36Z',mint)+p('M31 16Q50 32 69 16Q64 39 50 39Q36 39 31 16Z',cream,ink,3)+blossom(50,61,30,white,gold),
  dress:p('M31 12H42Q50 31 58 12H69L72 39L65 45Q80 55 91 82Q50 100 9 82Q20 56 35 45L28 39Z',lav)+r(31,39,38,11,4,gold)+heart(50,45,21,pink,ink,5)+glint(34,68,8)+glint(61,75,6),
  sound:p('M10 36H28L54 15V85L28 64H10Z',mint,ink,7)+line('M69 34Q84 50 69 66M81 20Q108 50 81 80',ink,7),
+ home:p('M20 46V84H80V46Z',cream,ink,6)+p('M8 52L50 14L92 52Z',red,ink,6)+p('M41 84V62H59V84Z',peach,ink,5),
  quiet:p('M10 36H28L54 15V85L28 64H10Z',peach,ink,7)+line('M69 39L90 61M90 39L69 61',wine,8),
  camera:p('M19 29H30L37 18H61L69 29H82Q92 29 92 39V74Q92 84 82 84H18Q8 84 8 74V39Q8 29 19 29Z',pink,ink,5)+r(10,47,80,23,0,'#fff5d2','none')+c(50,56,24,cream,ink,5)+c(50,56,16,'#684773',ink,4)+c(44,50,5,white,'none')+r(72,35,11,6,3,cream,'none')+glint(81,18,10,white),
  album:rot(r(16,12,60,74,6,lav,ink,6),-13)+rot(r(22,17,63,75,6,cream,ink,6)+r(29,25,49,47,3,'#93e2df',ink,3)+heart(53,50,37,pink,ink,5),12),
@@ -992,14 +993,14 @@ const nailNames=['Round','Long','Square','Pointy'],gemNames=['None','Heart','Sta
 const placing=()=>mode===4||mode===5||['sticker','facepaint','updo'].includes(tool);
 const btn=(k,name,cls='',id='')=>`<button ${id?'id="'+id+'"':''} aria-label="${name}" class="${cls}">${icon(k)}</button>`;
 function mainUI(){
- logo();$('top').innerHTML=btn(sound?'sound':'quiet','Sound','round','sound')+btn('album','Photo album','round','album')+btn('camera','Photo booth','round gold','camera');
+ logo();$('top').innerHTML=btn('home','All games','round','home')+btn(sound?'sound':'quiet','Sound','round','sound')+btn('album','Photo album','round','album')+btn('camera','Photo booth','round gold','camera');
  $('bottom').innerHTML=btn('undo','Undo','round','undo')+btn('redo','Redo','round','redo')+btn('reset','Start over','round','reset');
  $('friends').innerHTML=icon('friends')+'Friends';$('clients').innerHTML=icon('client')+'<span>Clients</span>';
  $('clients').onclick=()=>job?finishOrHint():nextClient();
  $('job').onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='skip'){endJob();tone(390)}else if(b.id==='tada')tada();else goalHelp(+b.dataset.goal)};
  $('tabs').innerHTML=modes.map(([key,label,col],i)=>`<button class="tab" style="--color:${col}" data-mode="${i}">${icon(key)}${label}</button>`).join('');
  $('tabs').onclick=e=>{let b=e.target.closest('button');if(!b)return;switchMode(+b.dataset.mode)};
- $('friends').onclick=chooseFriend;$('album').onclick=album;$('camera').onclick=()=>photoMode(true);
+ $('home').onclick=()=>{save();location.href='../index.html'};$('friends').onclick=chooseFriend;$('album').onclick=album;$('camera').onclick=()=>photoMode(true);
  $('sound').onclick=()=>{sound=!sound;$('sound').innerHTML=icon(sound?'sound':'quiet');$('sound').setAttribute('aria-pressed',sound);if(sound){audioOn();chime()}save()};
  $('undo').onclick=()=>historyMove(-1);$('redo').onclick=()=>historyMove(1);
  $('reset').onclick=()=>question('Start over?',`Give ${safe(P().name)} their first look again?`,()=>{record();S=initial(active);afterChange();tray();chime()});
@@ -1797,7 +1798,7 @@ function bind(){
 
 init();bind();
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 </script>
 </body>

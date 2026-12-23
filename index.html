@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fdcf6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kids Games">
+<title>Kids Games</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* Fredoka: Copyright 2016 The Fredoka Project Authors, SIL Open Font License 1.1 (https://scripts.sil.org/OFL).
+   The full license text is at the end of mow-and-grow/index.html. */
+@font-face{font-family:Fredoka;font-weight:600;font-display:block;src:url(fredoka.woff2) format("woff2")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html{height:100%;background:#8fdcf6}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3.6vh,38px);
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  font:600 clamp(23px,3.4vmin,34px)/1.1 Fredoka,ui-rounded,system-ui,sans-serif;color:#2c4a5e}
+.scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02em;color:#fffdf0;text-align:center;text-shadow:0 3px 0 #2f86ad,0 6px 0 #2f86ad55}
+#games{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(20px,3.4vmin,36px);margin:0;padding:0;list-style:none}
+/* Two big cards side by side on a tablet, one per row on a phone, three per row once there are more. */
+#games li{flex:0 1 auto;width:min(100%,46vw - 12px,88vh,560px)}
+#games.many li{width:min(100%,30vw,70vh,440px)}
+.game{display:block;border-radius:34px;background:var(--color);padding:9px;color:#fff;text-decoration:none;text-align:center;
+  box-shadow:0 8px 0 color-mix(in srgb,var(--color) 68%,#23303c),0 16px 22px #17455a38;transition:transform .14s,box-shadow .14s}
+.game img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:26px;background:#ffffff40;-webkit-user-drag:none;pointer-events:none}
+.game span{display:block;padding:.44em .3em .5em}
+.game:active{transform:translateY(6px);box-shadow:0 2px 0 color-mix(in srgb,var(--color) 68%,#23303c),0 6px 10px #17455a38}
+.game:focus-visible{outline:5px solid #fffdf0;outline-offset:5px}
+@media(hover:hover){.game:hover:not(:active){transform:translateY(-4px)}}
+@media(orientation:portrait){#games li,#games.many li{width:min(100%,52vh,600px)}#games.many li{width:min(100%,44vw,480px)}}
+@media(max-width:600px) and (orientation:portrait){#games li,#games.many li{width:min(100%,46vh)}}
+@media(max-height:500px) and (orientation:landscape){h1{font-size:30px}#games li,#games.many li{width:min(44vw,84vh)}.game span{padding:.3em 0 .34em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6fcdf2"/><stop offset="1" stop-color="#d9f6f4"/></linearGradient></defs>
+ <path fill="url(#sky)" d="M0 0h1200v800H0z"/>
+ <g fill="#fff" opacity=".8"><path d="M130 190a34 34 0 0 1 58-26 46 46 0 0 1 86 8 30 30 0 0 1 12 58H142a22 22 0 0 1-12-40z"/><path d="M930 130a28 28 0 0 1 48-22 40 40 0 0 1 74 8 25 25 0 0 1 8 48H940a18 18 0 0 1-10-34z"/></g>
+ <path fill="#a9df6d" d="M0 590Q250 470 560 570T1200 520V800H0z"/>
+ <path fill="#84cc4f" d="M0 690Q330 570 690 670T1200 640V800H0z"/>
+ <path fill="#66b53f" d="M0 770Q400 690 760 750T1200 730V800H0z"/>
+</svg>
+<h1>Pick a game!</h1>
+<ul id="games"></ul>
+<script src="games.js"></script>
+<script>
+const list=document.getElementById('games');
+list.classList.toggle('many',GAMES.length>2);
+for(const {folder,name,color} of GAMES){
+ const link=document.createElement('a'),picture=document.createElement('img'),label=document.createElement('span'),item=document.createElement('li');
+ link.className='game';link.href=folder+'/index.html';link.draggable=false;link.style.setProperty('--color',color);
+ picture.src=folder+'/cover.jpg';picture.alt='';label.textContent=name;
+ link.append(picture,label);item.append(link);list.append(item);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+</script>
+</body>
+</html>
