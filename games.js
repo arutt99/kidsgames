@@ -4,4 +4,5 @@
 self.GAMES = [
   {folder: 'peachy-salon', name: 'Peachy Salon', color: '#f0587b'},
   {folder: 'mow-and-grow', name: 'Mow & Grow', color: '#3f9b3a'},
+  {folder: 'peachy-bakery', name: 'Peachy Bakery', color: '#e8793a'},
 ];
