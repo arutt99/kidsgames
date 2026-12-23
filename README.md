@@ -3,7 +3,7 @@
 Games for kids. No ads, no accounts, no tracking. Progress is saved on the device.
 
 - **Peachy Salon**: a hair, makeup and dress-up salon. Clients ask for a look in pictures; there are no timers and no way to lose.
-- **Mow & Grow**: mow, trim, edge, blow leaves and water flowers in eight yards, and earn coins for new mowers and drivers.
+- **Mow & Grow**: mow, trim, edge, blow leaves, plant seeds and water in eight yards. Seeds are grown by the next visit, surprises hide in the tall grass, and coins buy mowers, drivers and yard decorations.
 
 **Play on iPad:** open the web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time it is opened.
 
