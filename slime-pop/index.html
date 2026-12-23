@@ -299,7 +299,7 @@ a.pill{display:inline-flex;align-items:center;text-decoration:none;gap:.4em;marg
 <section class="bench">
 <div id="rim">
 <div id="dish">
-<div id="surface" aria-label="Slime. Tap to poke, drag to mix, pull with two fingers, or pinch to pick it up.">
+<div id="surface" aria-label="Slime. Tap to poke, drag to mix, or pull with two fingers.">
 <canvas id="gel"></canvas><canvas id="sprinkles"></canvas>
 </div>
 <div id="shine"></div>
@@ -1237,28 +1237,18 @@ function drawPieces(t){
 }
 // Holding the slime. It hangs from the fingers as a string of blobs that sag, swing and stretch.
 const LINKS=7,bulk=[.40,.74,1.04,1.22,1.04,.74,.40];
-let lift=null,pinchMax=0,liftTip=false;
+let lift=null,liftTip=false;
 const liftBuffers={lift:0,nodes:new Float32Array(LINKS*3),homes:new Float32Array(LINKS*2),strand:new Float32Array(3)};
 const inUnits=p=>[(p.x-.5)*ax,(p.y-.5)*ay];
-// Two fingers closing on the slime pick all of it up.
-function pinching(){
- if(fingers.size!==2||lift||batch||!drawGel.embed)return false;
- const [a,b]=fingers.values();
- if(a.mode!==b.mode||!['Squish','Stretch','Twist'].includes(a.mode))return false;
- const d=Math.hypot((a.x-b.x)*ax,(a.y-b.y)*ay);
- pinchMax=Math.max(pinchMax,d);
- if(d>pinchMax*.74||pinchMax-d<.035)return false;
- pickUp(a,b);return true;
-}
-function pickUp(a,b){
+function pickUp(p){
  grip=null;tweens.length=0;
- // the dents the fingers just made close up
- for(const p of a===b?[a]:[a,b])for(let i=0;i<3;i++)deform(p.x,p.y,0,0,.16,0,-.05,null,-1);
- a.mode=b.mode='Lift';
- const [x0,y0]=inUnits(a),[x1,y1]=inUnits(b),thin=a===b?.07:0;
- lift={ends:[a,b],start:performance.now(),drop:0,rest:.56,foot:[(x0+x1)/2,Math.min(ay*.5-.03,(y0+y1)/2+.5)],
+ // the dent the finger just made closes up
+ for(let i=0;i<3;i++)deform(p.x,p.y,0,0,.16,0,-.05,null,-1);
+ p.mode='Lift';
+ const [x0,y0]=inUnits(p);
+ lift={ends:[p,p],start:performance.now(),drop:0,rest:.56,foot:[x0,Math.min(ay*.5-.03,y0+.5)],
   pts:Array.from({length:LINKS},(_,i)=>{
-   const f=i/(LINKS-1),x=mix(x0-thin,x1+thin,f),y=mix(y0,y1,f)+.2*(1-(2*f-1)**2);
+   const f=i/(LINKS-1),x=mix(x0-.07,x0+.07,f),y=y0+.2*(1-(2*f-1)**2);
    return {x,y,ox:x,oy:y};
   })};
  sound('peel');
@@ -1475,10 +1465,10 @@ surface.addEventListener('pointerdown',e=>{
  let {x,y}=pt(e);
  const mode=playing?tool:tab===1&&method==='Paint'?'Paint':'Squish';
  let p={x,y,began:performance.now(),mode,dist:0,moved:false,vx:0,vy:0,pressure:e.pressure||.5};
- fingers.set(e.pointerId,p);if(fingers.size===2){pinchMax=0;pinching();twoHands()}
+ fingers.set(e.pointerId,p);if(fingers.size===2)twoHands();
  if(mode==='Paint'){deform(x,y,0,0,.058,0,.025,rgb(color));sound('lift')}
  else if(mode==='Pick up'){
-  if(drawGel.embed)pickUp(p,p);
+  if(drawGel.embed)pickUp(p);
  }else if(mode==='Stamp'){
   stamp(x,y,nextCutter,.17);nextCutter=(nextCutter+1)%cutters.length;sound('poke');
  }else if(mode==='Slice'){slice(x,y);sound('lift')}
@@ -1517,7 +1507,6 @@ surface.addEventListener('pointermove',e=>{
  }
  p.vx=mix(p.vx,dx,.44);p.vy=mix(p.vy,dy,.44);
  p.x=x;p.y=y;p.last=performance.now();
- if(pinching())return;
  if(p.mode!=='Bubbles')squelch(speed);
  if(batch&&batch.stage===3)stir(d);
 });
@@ -1852,7 +1841,7 @@ function dock(){
   b.onclick=()=>{
    if(i===modes.length){rewind();return}
    sound('click');tool=modes[i];dock();
-   toast(['Tap to poke. Drag to knead. Pinch to pick it up!','Pull apart with two fingers!','Grab it, swing it, then drop it!','Hold or drag to make a whirl.','Tap to press in a shape.','Drag to cut it. Watch it close up again!','Hold to grow a bubble. Tap it to pop!'][i],2100);
+   toast(['Tap to poke. Drag to knead.','Pull apart with two fingers!','Grab it, swing it, then drop it!','Hold or drag to make a whirl.','Tap to press in a shape.','Drag to cut it. Watch it close up again!','Hold to grow a bubble. Tap it to pop!'][i],2100);
   }
  });syncUndo();
 }
@@ -1862,7 +1851,7 @@ function play(yes){
  document.body.classList.toggle('playing',yes);
  if(yes){
   $('#sandbox').prepend(surface);dock();$('#sandbox').classList.remove('quiet');$('#hide').innerHTML=icon('expand');$('#hide').setAttribute('aria-label','Hide controls');
-  toast('Poke it, pull it, or pinch to pick it all up!',2600);
+  toast('Poke, drag or pull with two fingers!',2200);
  }else{dish.prepend(surface);panel();$('#toast').classList.remove('show')}
  sound('lift');resize();drawPieces(performance.now());render();
 }
