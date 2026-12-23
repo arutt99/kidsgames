@@ -6,6 +6,8 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 - **Mow & Grow**: mow, trim, edge, blow leaves, plant seeds and water in eight yards. Seeds are grown by the next visit, surprises hide in the tall grass, and coins buy mowers, drivers and yard decorations.
 - **Peachy Bakery**: mix, bake and decorate treats, then take a photo, eat them, or serve them to animal customers who order in pictures. Hearts open new treats and toppings. There is no way to lose, and a half-made treat is still there next time.
 - **Dig & Build**: clear the land, dig, pour and build a fire station, a forest lodge, a beach café and a barn with diggers, trucks and a crane, then plant the garden and take a victory drive. Stars buy new paint for the machines.
+- **Slime Pop!**: pick a base, swirl in colors and sprinkle on stars, berries and doughnuts, or pour and stir a new slime from scratch. Then squish, stretch, twist and blow bubbles in it full screen. Favorites are kept in My slimes, and the slime in the bowl is still there next time.
+- **DoodlePop**: 108 coloring pages and blank paper, with fills, markers, crayons, spray, glitter and pattern pens that can stay inside the lines. Every picture saves itself to My Art.
 
 **Play on iPad:** open the web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time it is opened.
 
@@ -13,7 +15,7 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 | --- | --- |
 | `index.html` | The page for picking a game |
 | `games.js` | The list of games |
-| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/`, `dig-and-build/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
+| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/`, `dig-and-build/`, `slime-pop/`, `doodlepop/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
 | `sw.js` | Offline support |
 | `manifest.webmanifest`, `icon-*.png` | Home Screen name and icons |
 
