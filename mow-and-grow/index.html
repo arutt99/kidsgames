@@ -27,7 +27,7 @@ img{object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 #prompts,header,footer,#pop,#hint{pointer-events:none}
 header,footer{position:absolute;left:max(var(--side),env(safe-area-inset-left));right:max(var(--side),env(safe-area-inset-right));display:flex}
 header{top:var(--top);justify-content:space-between;align-items:flex-start}
-header button,footer button{pointer-events:auto}
+header button,footer button{pointer-events:auto;touch-action:none}
 .card{background:linear-gradient(#fffef5,#fff2cf);border:3px solid #fffef1;box-shadow:inset 0 -3px 0 #f5da9d,0 3px 0 #af713d,0 0 0 2.5px #674625,0 4px 0 2.5px #704023,0 9px 12px #30261240;border-radius:calc(var(--button)*.36);font-weight:600}
 #yard{min-height:calc(var(--button)*1.14);padding:calc(var(--button)*.063) calc(var(--button)*.231) calc(var(--button)*.126) calc(var(--button)*1.185);text-align:left}
 #mapIcon{position:absolute;left:2%;top:-6%;width:calc(var(--button)*1.09);height:112%;filter:drop-shadow(0px 3px 1px #693f2636)}
@@ -53,7 +53,8 @@ footer{bottom:var(--bottom);align-items:center;flex-direction:column}
 #hint,#pop{color:white;background:#203b21d9;border:2px solid #fff9dc8c;box-shadow:0 3px 5px #14402426;padding:.41em .93em;display:flex;align-items:center;justify-content:center;gap:.41em;font-size:clamp(16px,2.3vmin,24px);border-radius:4em;min-height:2.12em;white-space:nowrap;text-shadow:0 1px 1px #18371466}
 #hint{margin-bottom:calc(var(--unit)*.247);transition:opacity .24s,transform .24s}
 #hint.fade{opacity:0;transform:translateY(8px)}
-#hint svg{height:1.24em;width:1.24em}
+#hint svg{height:1.24em;width:1.24em;animation:swipe 1.5s infinite ease-in-out}
+@keyframes swipe{0%{transform:translateX(-5px)}55%,100%{transform:translateX(6px)}}
 #pop{position:absolute;left:50%;top:24%;background:#206745f2;font-size:clamp(17px,3vmin,33px);transform:translate(-50%,-50%);opacity:0;transition:opacity .27s}
 #pop.show{opacity:1;animation:pop .3s}
 @keyframes pop{from{transform:translate(-50%,-25%) scale(.74)}}
@@ -128,7 +129,7 @@ h3{font-size:20px;margin:15px auto 10px;font-weight:600}
 <main id="app">
  <canvas id="garden" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
  <canvas id="rim" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
- <canvas id="play" aria-label="Garden. Drag or tap to drive. Arrow keys also work."></canvas>
+ <canvas id="play" aria-label="Garden. Swipe to drive. Arrow keys also work."></canvas>
  <div id="prompts" aria-hidden="true"></div>
  <div id="spots"></div>
  <header>
@@ -5237,6 +5238,9 @@ lawnUV=position.xz;`,
       g,
       _ = -1,
       m = 0,
+      way = 1, // which way round the lawn the edger is going
+      heading = null, // the way the driver was last sent, as [x, z]; they keep going until something is in the way
+      lane = 0, // the line they settle onto while going that way
       d = !n.lawn,
       S = ["lawn", "weeds", "edge", "leaves", "pots"],
       M = (ut, ht) => ({ x: ut * u, z: ht * f }),
@@ -5297,7 +5301,7 @@ lawnUV=position.xz;`,
       t.sessions[i] = ut;
     }
     function y() {
-      ((h = []), (_ = -1), (m = 0));
+      ((h = []), (_ = -1), (m = 0), (heading = null));
     }
     function I(ut, ht) {
       ((r = ut / u), (o = ht / f));
@@ -5343,7 +5347,7 @@ lawnUV=position.xz;`,
       if (l === 2) {
         if (z || _ < 0) {
           let lt = X(p, Z);
-          ((_ = lt), (h = [p[lt]]), (m = 0));
+          ((_ = lt), (h = [p[lt]]), (m = 0), (way = 1));
         }
         return;
       }
@@ -5365,6 +5369,80 @@ lawnUV=position.xz;`,
           break;
         }
     }
+    // Sends the driver up, down, left or right. Mowing lines are a little closer together than the
+    // mower is wide, and the driver eases onto the nearest one, so no thin strips are left between them.
+    function head(ut, ht) {
+      if (l === 2) return headEdge(ut, ht);
+      if (heading && heading[0] === ut && heading[1] === ht) return;
+      if (!heading || heading[0] !== -ut || heading[1] !== -ht) {
+        let z = ut ? f : u,
+          Z = z - (l === 0 ? 0.8 : 0.5),
+          rt = Math.ceil((2 * Z) / 1.9),
+          ot = (2 * Z) / rt,
+          // turning just after leaving a line means the next line along, not the same one again
+          lt = heading ? 0.25 * (ut ? heading[1] : heading[0]) : 0;
+        lane = ao(Math.round(((ut ? o * f : r * u) + Z) / ot + lt), 0, rt) * ot - Z;
+      }
+      (y(), (heading = [ut, ht]));
+      lineUp();
+    }
+    // Lines the driver up with the nearest thing ahead that still needs doing, if it is only a little to one side.
+    function lineUp() {
+      if (l === 0 && E()[0] < 0.8) return;
+      let { x: ut, z: ht } = v(),
+        [z, Z] = heading,
+        rt = 1 / 0;
+      for (let ot of W()) {
+        let lt = (ot.x - ut) * z + (ot.z - ht) * Z,
+          Ot = z ? ot.z : ot.x,
+          wt = Math.abs(Ot - (z ? ht : ut));
+        lt > 0 && wt < 1.8 && lt + wt < rt && ((rt = lt + wt), (lane = Ot));
+      }
+    }
+    // The edger follows the lawn's edge, whichever way round is closest to the swipe.
+    function headEdge(ut, ht) {
+      let z = _ < 0 ? X(p, v()) : _,
+        Z = p[(z + 1) % Te],
+        rt = p[(z + Te - 1) % Te],
+        ot = ((Z.x - rt.x) * ut + (Z.z - rt.z) * ht) / Math.hypot(Z.x - rt.x, Z.z - rt.z);
+      if (_ >= 0 && (Math.abs(ot) < 0.35 || ot > 0 === way > 0)) return;
+      (y(), (way = ot < 0 ? -1 : 1), (_ = z), (h = [p[z]]));
+    }
+    // How far a point is outside the lawn: 0 when it is on it.
+    function outside(ut, ht) {
+      let z = Math.floor(((ut / u + 1) * ee) / 2),
+        Z = Math.floor(((ht / f + 1) * ge) / 2);
+      if (z >= 0 && z < ee && Z >= 0 && Z < ge && e.mask[Z * ee + z]) return 0;
+      let rt = p[X(p, { x: ut, z: ht })];
+      return Math.hypot(rt.x - ut, rt.z - ht);
+    }
+    // Moves one small step along the heading. Returns false when the lawn's edge or the pond is in the way.
+    function drive(ut) {
+      let [ht, z] = heading,
+        Z = r * u,
+        rt = o * f,
+        ot = l === 0 ? 0.5 : 0, // the mower stops when its front reaches the edge
+        lt = outside(Z + ht * ot, rt + z * ot),
+        Ot = (kt, T) => {
+          if (e.hole) {
+            let { a: Q, b: ct } = dt();
+            if (js(kt / Q) + js(T / ct) < 1) return !1;
+          }
+          let it = outside(kt + ht * ot, T + z * ot);
+          return it === 0 || it < lt; // someone who starts off the lawn can always come back
+        },
+        side = ao((lane - (ht ? rt : Z)) * (1 - Math.exp(-ut / 0.45)), -0.8 * ut, 0.8 * ut),
+        // onto the line, else straight on, else sliding along an edge that is not too steep
+        step = [[ut, side], [ut, 0], ...[0.65, 1.05].flatMap((T) => [1, -1].map((Q) => [ut * me(T), ut * Kt(T) * Q]))]
+          .map(([T, Q]) => [ht ? Z + ht * T : Z + Q, ht ? rt + Q : rt + z * T])
+          .find((T) => Ot(...T));
+      if (!step) return !1;
+      let [jt, Wt] = step,
+        kt = Math.atan2(jt - Z, Wt - rt) - a;
+      a += Math.atan2(Math.sin(kt), Math.cos(kt)) * (1 - Math.exp(-3.3 * ut));
+      I(jt, Wt);
+      return !0;
+    }
     function X(ut, ht) {
       let z = 1 / 0,
         Z = 0;
@@ -5373,9 +5451,6 @@ lawnUV=position.xz;`,
         ot < z && ((Z = rt), (z = ot));
       }
       return Z;
-    }
-    function G() {
-      l === 2 && y();
     }
     function K(ut) {
       if ((y(), (l = ut), e.hole)) {
@@ -5445,31 +5520,32 @@ lawnUV=position.xz;`,
         h.unshift({ x: Math.cos(_t) * ut * 1.014, z: Math.sin(_t) * ht * 1.014, safe: !0 });
       }
     }
-    function At(ut, ht, z) {
+    function At(ut, z) {
       let Z = !1,
         rt = 0,
         ot = E()[l],
         lt = !1;
       clock += ut;
-      if (ht.x || ht.z)
-        if (l === 2) _ < 0 && k(r * u, o * f, !0);
-        else {
-          let T = Math.hypot(ht.x, ht.z);
-          h = [{ x: ao(r * u + (ht.x / T) * 1.24, -u - 0.33, u + 0.33), z: ao(o * f + (ht.z / T) * 1.24, -f - 0.33, f + 0.33) }];
-        }
       let wt = l === 2 ? 8.6 : l === 0 ? 6.35 : 7.95,
         jt = ut * wt,
         Wt = 0;
-      for (; h.length && jt > 0 && Wt++ < 155;) {
+      for (; (h.length || heading) && jt > 0 && Wt++ < 155;) {
         yt();
         let T = r * u,
           it = o * f,
-          Q = h[0],
+          going = heading,
+          Q = h[0] || { x: T + going[0], z: it + going[1] },
           ct = Q.x - T,
           J = Q.z - it,
           gt = Math.hypot(ct, J),
           tt = Math.min(gt, jt, 0.146);
-        if (gt > 0.004) {
+        if (going) {
+          if (!drive(tt)) {
+            ((a = Math.atan2(...going)), y(), z.bump());
+            break;
+          }
+          lt = !0;
+        } else if (gt > 0.004) {
           let Nt = Math.atan2(ct, J) - a,
             A = Math.atan2(Math.sin(Nt), Math.cos(Nt));
           a += A * (1 - Math.exp((-21 * tt) / wt));
@@ -5488,14 +5564,14 @@ lawnUV=position.xz;`,
           let Nt = l === 4 || l === 5 ? 1.45 : l === 3 ? 1.68 : 1.304;
           for (let A of W()) {
             if (Math.hypot(_t.x - A.x, _t.z - A.z) >= Nt || (A.act === "plant" && clock < replant[A.bed])) continue;
-            (A.act ? tend(A) : (s[S[l]][A.i] = lo), (Z = !0), z.item(l, A));
+            (A.act ? tend(A) : (s[S[l]][A.i] = lo), (Z = !0), heading && lineUp(), z.item(l, A));
           }
         }
-        (gt <= tt + 1e-5 || gt < 0.004) && (h.shift(), l === 2 && _ >= 0 && m++ < Te + 1 && ((_ = (_ + 1) % Te), h.push(p[_])));
+        !going && (gt <= tt + 1e-5 || gt < 0.004) && (h.shift(), l === 2 && _ >= 0 && m++ < Te + 1 && ((_ = (_ + way + Te) % Te), h.push(p[_])));
       }
       let kt = E()[l];
       if (Z) {
-        let T = kt >= (l === 0 ? 0.95 : l === 2 ? 0.978 : 1);
+        let T = kt >= (l === 0 ? 0.92 : l === 2 ? 0.978 : 1);
         if (T) {
           if (l === 0) {
             s.lawn.set(e.mask);
@@ -5516,7 +5592,7 @@ lawnUV=position.xz;`,
       pack: w,
       aim: k,
       cancel: y,
-      release: G,
+      head,
       choose: K,
       tick: At,
       scores: E,
@@ -5534,9 +5610,6 @@ lawnUV=position.xz;`,
       },
       get tool() {
         return l;
-      },
-      get moving() {
-        return !!h.length;
       },
     };
   }
@@ -5723,7 +5796,7 @@ lawnUV=position.xz;`,
     Tl = ie("panel"),
     Rl = ie("shade"),
     ph = ["Mower", "Trimmer", "Edger", "Blower", "Water", "Seeds"],
-    ax = ["Drag to mow", "Trim the tall weeds", "Hold to edge the lawn", "Blow away the leaves", "Water the pots and seeds", "Plant some seeds"],
+    ax = ["Swipe to mow", "Trim the tall weeds", "Swipe to edge the lawn", "Blow away the leaves", "Water the pots and seeds", "Plant some seeds"],
     lx = ["Lawn mowed!", "Weeds cleared!", "Edges tidy!", "Leaves cleared!", "All watered!", "Seeds planted!"],
     Hf = [0, 10, 15, 20, 25, 30, 35, 40],
     Gf = [0, 0, 15, 25, 40],
@@ -5762,8 +5835,6 @@ lawnUV=position.xz;`,
     Kf = 0,
     jf = 0,
     Qf = !0,
-    Ui = null,
-    zi = new Set(),
     ln = "",
     Wf,
     mh = "",
@@ -6396,6 +6467,11 @@ lawnUV=position.xz;`,
           ie("percent").textContent !== Math.floor(bt.scores()[i] * 100) + "%" && ps(),
           ((i !== 0 && i !== 2) || Re - $f > 0.276 || e) && (Mo(), ($f = Re)));
       },
+      bump() {
+        let t = bt.pos(),
+          e = bt.angle;
+        (di(t.x + Kt(e) * 0.9, 0.2, t.z + me(e) * 0.9, dh, 7, 0.6), Pn.notes([147], 0.03, 0.2));
+      },
       find(i) {
         let [, t, e] = FINDS[i.kind],
           n = bt.finds.indexOf(i);
@@ -6434,7 +6510,7 @@ lawnUV=position.xz;`,
     Yn("award");
   }
   function qn() {
-    ((Ui = null), zi.clear(), bt?.cancel(), Pn.engine(!1, bt?.tool || 0));
+    (bt?.cancel(), Pn.engine(!1, bt?.tool || 0));
   }
   function rd(i) {
     requestAnimationFrame(rd);
@@ -6443,9 +6519,8 @@ lawnUV=position.xz;`,
     let e = Math.min(0.96, t);
     if (e <= 0) return;
     ((Re += e), (bh.time.value = Bi ? Re : 0), yn && Re >= go && yx());
-    let n = { x: +zi.has("right") - zi.has("left"), z: +zi.has("down") - zi.has("up") };
     if (
-      ((Oi = !yn && !ln && bt.tick(e, n, xx)),
+      ((Oi = !yn && !ln && bt.tick(e, xx)),
       Oi && ((rr = !0), Re - jf > 0.401 && ie("hint").classList.add("fade"), (Sh = Re)),
       !Oi && !yn && Re - Sh > 3.94 && ie("hint").classList.contains("fade") && (Dl(), Mo()),
       Pn.engine(Oi && !yn, bt.tool),
@@ -6461,48 +6536,63 @@ lawnUV=position.xz;`,
   }
   var Sh = 0;
   function Mx() {
-    let i = { arrowup: "up", arrowdown: "down", arrowleft: "left", arrowright: "right", w: "up", s: "down", a: "left", d: "right" },
-      moved = 0, // when the steering finger last moved
-      // Lets a finger steer. A finger that is actively dragging keeps control; one that is
-      // only resting (a palm on the glass) gives way to the finger that is moving.
-      steer = (t) => {
-        if (ln || yn || (Ui !== null && performance.now() - moved < 250)) return;
-        Ui = t.pointerId;
-        moved = performance.now();
-        try {
-          vn.setPointerCapture(Ui);
-        } catch {}
-        bt.aim(...Jf(t.clientX, t.clientY), !0);
+    let i = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] },
+      SWIPE = 18, // how far a finger moves before it counts as a swipe
+      fingers = new Map(), // every finger on the glass, so a resting palm never gets in the way
+      swiped = -1e4, // when a swipe last ended
+      go = (t) => {
+        if (ln || yn || placing !== null) return;
+        bt.head(...t);
         ie("hint").classList.add("fade");
         Sh = Re;
       };
     // iPad and iPhone only allow sound to start when a finger lifts, not when it lands.
     for (let t of ["pointerdown", "pointerup", "touchend", "click"]) addEventListener(t, () => Pn.unlock(), { capture: !0 });
-    let placedWith = null; // the finger that just placed something should not also steer
-    ((vn.onpointerdown = (t) => {
-      if (t.button !== 0) return;
-      if (placing === null || ln || yn) return steer(t);
-      let [e, n] = Jf(t.clientX, t.clientY),
-        s = er.spots.map((r) => Math.hypot(r.x - e, r.z - n)),
-        r = s.indexOf(Math.min(...s));
-      ((placedWith = t.pointerId), s[r] < 2.2 && placeDecor(r));
-    }),
-      (vn.onpointermove = (t) => {
-        if (Ui === t.pointerId) {
-          moved = performance.now();
-          bt.aim(...Jf(t.clientX, t.clientY));
-        } else if (t.buttons & 1 && placing === null && t.pointerId !== placedWith && (Ui === null || bt.tool !== 2)) steer(t);
-      }),
-      addEventListener("pointerup", (t) => t.pointerId === placedWith && (placedWith = null)),
-      addEventListener("pointercancel", (t) => t.pointerId === placedWith && (placedWith = null)),
-      (vn.onpointerup = (t) => {
-        Ui === t.pointerId && ((Ui = null), bt.release(), (rr = !0));
-      }),
-      (vn.onpointercancel = vn.onlostpointercapture =
-        (t) => {
-          Ui === t.pointerId && qn();
-        }),
-      (vn.oncontextmenu = (t) => t.preventDefault()),
+    // Swipes work anywhere on the screen, even when they start on a button.
+    ie("app").addEventListener("pointerdown", (t) => {
+      if (t.button !== 0 || ln || yn) return;
+      if (placing !== null) {
+        if (t.target !== vn) return;
+        let [e, n] = Jf(t.clientX, t.clientY),
+          s = er.spots.map((o) => Math.hypot(o.x - e, o.z - n)),
+          r = s.indexOf(Math.min(...s));
+        s[r] < 2.2 && placeDecor(r);
+        return;
+      }
+      fingers.set(t.pointerId, { x: t.clientX, y: t.clientY, dir: null, tap: t.target === vn });
+    });
+    addEventListener("pointermove", (t) => {
+      let e = fingers.get(t.pointerId);
+      if (!e) return;
+      let n = t.clientX - e.x,
+        s = t.clientY - e.y,
+        r = Math.hypot(n, s);
+      if (r < SWIPE) return;
+      // The start of the swipe trails behind the finger, so one long wiggly drag can turn many times.
+      (r > SWIPE && ((e.x = t.clientX - (n * SWIPE) / r), (e.y = t.clientY - (s * SWIPE) / r)), (e.tap = !1));
+      let o = Math.abs(n),
+        a = Math.abs(s);
+      if (e.dir && Math.max(o, a) < 1.5 * Math.min(o, a)) return; // too slanted to be a turn
+      let l = o > a ? [Math.sign(n), 0] : [0, Math.sign(s)];
+      e.dir && e.dir[0] === l[0] && e.dir[1] === l[1] ? 0 : ((e.dir = l), go(l));
+    });
+    let lift = (t) => {
+      let e = fingers.get(t.pointerId);
+      if (!e) return;
+      fingers.delete(t.pointerId);
+      e.dir && (swiped = performance.now());
+      if (!e.tap || t.type !== "pointerup" || ln || yn) return;
+      // A tap on one of the arrows walks over to it. The mower only ever follows swipes.
+      let [n, s] = Jf(t.clientX, t.clientY),
+        r = bt.tool ? bt.targets().filter((o) => Math.hypot(o.x - n, o.z - s) < 1.7) : [];
+      r.sort((o, a) => Math.hypot(o.x - n, o.z - s) - Math.hypot(a.x - n, a.z - s));
+      r[0] ? (bt.aim(r[0].x, r[0].z, !0), ie("hint").classList.add("fade"), (Sh = Re)) : Dl();
+    };
+    addEventListener("pointerup", lift);
+    addEventListener("pointercancel", lift);
+    // A swipe that starts and ends on a button does not press it.
+    ie("app").addEventListener("click", (t) => performance.now() - swiped < 60 && t.detail && (t.stopPropagation(), t.preventDefault()), !0);
+    ((vn.oncontextmenu = (t) => t.preventDefault()),
       addEventListener("keydown", (t) => {
         if ((Pn.unlock(), t.key === "Escape" && !t.repeat)) {
           placing !== null ? stopPlacing() : ln ? yo() : Yn("pause");
@@ -6510,11 +6600,7 @@ lawnUV=position.xz;`,
         }
         if (ln || yn || t.ctrlKey || t.metaKey || t.altKey) return;
         let e = i[t.key.toLowerCase()];
-        (e && (zi.add(e), t.preventDefault()), /^[1-6]$/.test(t.key) && !t.repeat && Eh(ORDER[t.key - 1]));
-      }),
-      addEventListener("keyup", (t) => {
-        let e = i[t.key.toLowerCase()];
-        e && (zi.delete(e), zi.size || bt.cancel());
+        (e && (t.repeat || go(e), t.preventDefault()), /^[1-6]$/.test(t.key) && !t.repeat && Eh(ORDER[t.key - 1]));
       }),
       addEventListener("resize", () => {
         (clearTimeout(Xf),
@@ -6581,7 +6667,7 @@ lawnUV=position.xz;`,
           Ge("option", "Start over", "reset") +
           '</div><button class="option" data-do="home" style="width:100%;margin-top:12px">All games</button>' +
           Ge("action", "Keep playing", "close") +
-          "<p>Tap a spot or drag to drive. Hold to edge. Pick any tool below the lawn.</p>"),
+          "<p>Swipe anywhere to go that way. Swipe again to turn. Pick any tool below the lawn.</p>"),
         Qf || (s += "<p>Saving is unavailable in this browser. Progress will last until you leave.</p>"));
     else if (ln === "reset")
       ((n = "Start over?"),
