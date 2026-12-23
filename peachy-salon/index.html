@@ -138,17 +138,23 @@ svg,img{display:block;pointer-events:none;overflow:visible}
 #left{position:absolute;bottom:calc(var(--pad)*1.04);left:max(var(--pad),env(safe-area-inset-left));display:flex;gap:.45em}
 #left .pill{padding-left:.25em;gap:.2em}
 #left svg{height:98%;margin-top:-9%}#clients svg{height:78%;margin:0 .1em 0 .2em}
-#job{position:absolute;z-index:3;left:calc(max(var(--pad),env(safe-area-inset-left)) + .3em);top:calc(env(safe-area-inset-top) + 3.6% + var(--lw)*.5 + .5em);display:flex;flex-direction:column;align-items:center;gap:.4em;padding:.5em;background:#fffbec;border:3px solid var(--edge);border-radius:1.7em;box-shadow:0 5px #b35b60,0 9px 14px #67374633;animation:pop .22s ease-out}
-#job{width:max-content}
+#job{position:absolute;z-index:3;left:calc(max(var(--pad),env(safe-area-inset-left)) + .3em);top:calc(env(safe-area-inset-top) + 3.6% + var(--lw)*.5 + .5em);width:clamp(9.5em,23.5vw,17em);display:flex;flex-direction:column;gap:.4em;padding:.55em;background:#fffbec;border:3px solid var(--edge);border-radius:1.5em;box-shadow:0 5px #b35b60,0 9px 14px #67374633;animation:pop .22s ease-out}
 #job:after{content:"";position:absolute;right:-12px;top:45%;width:18px;height:18px;background:#fffbec;border:solid var(--edge);border-width:3px 3px 0 0;transform:rotate(45deg)}
-.wish{width:min(var(--s),10.5vh);height:min(var(--s),10.5vh);border-radius:1.1em;background:#ffeccd;border:2px solid #e2a77f}
-.wish svg{width:82%;height:82%}
+#job p{margin:.1em 0 .15em;text-align:center;line-height:1.2}#job p b{color:#c23d62}
+.wish{justify-content:flex-start;gap:.5em;padding:.25em .5em .25em .3em;border-radius:1em;background:#ffeccd;border:2px solid #e2a77f;text-align:left;line-height:1.12}
+.wish>svg{flex:none;width:min(calc(var(--s)*.78),8vh);height:min(calc(var(--s)*.78),8vh)}
+.wish span{flex:1;min-width:0}
 .wish.ok{background:#d3f5d0;border-color:#5cb86f}
 .wish i{position:absolute;right:-.35em;bottom:-.3em;width:1.45em;height:1.45em;border-radius:50%;background:#4fb665;border:2px solid white;display:grid;place-items:center}
 .wish i svg{width:74%;height:74%;filter:brightness(0) invert(1)}
-#skip{position:absolute;z-index:1;right:-.8em;top:-.8em;width:2em;height:2em;border-radius:50%;background:#fffaea;border:2.5px solid var(--edge)}#skip:before{content:"";position:absolute;inset:-9px}
-#skip svg{width:62%}
 #tada{height:auto;padding:.4em .6em;border-radius:1.2em;gap:.2em;animation:beat .8s ease-in-out infinite alternate}#tada svg{height:1.3em}
+.card:has(.start)>.close{display:none}
+.start{display:grid;grid-template-columns:1fr 1fr;gap:1.1em;min-height:0}
+.start button{flex-direction:column;justify-content:flex-start;gap:.35em;padding:.45em .45em .8em;border-radius:1.4em;border:3px solid #bd6964;box-shadow:0 5px #d58577;background:linear-gradient(#fffdf3,#ffe9a8);min-width:0}
+.start #goFree{background:linear-gradient(#fffdf3,#ffd3dd)}
+.start canvas{display:block;width:100%;max-height:46vh;object-fit:cover;border-radius:1em;pointer-events:none}
+.start b{font-size:1.45em;color:#b94262}.start small{font-size:1em;line-height:1.25}
+.start button>svg{position:absolute;right:.7em;top:.7em;width:26%;filter:drop-shadow(0 3px 0 #ae5d5440)}
 @keyframes beat{to{transform:scale(1.07)}}
 #bar{z-index:1;flex:none;width:100%;position:relative;background:#ffbea8;border-top:3px solid #ad6056;box-shadow:0 -5px 10px #873f3b25}
 #tray{height:var(--t);padding:0 max(1.3vw,env(safe-area-inset-right)) 0 max(1.3vw,env(safe-area-inset-left));background:linear-gradient(#fffefa,#fff5dd 82%,#ffeacf);box-shadow:inset 0 5px white;display:flex;align-items:center;justify-content:center;gap:.25%;position:relative}
@@ -170,7 +176,7 @@ svg,img{display:block;pointer-events:none;overflow:visible}
 #options.on{display:flex}
 #app.dressing #options.on{position:relative;bottom:auto;left:auto;transform:none;border-radius:0;border:none;border-bottom:2px solid #ffdbb6;background:#ffe9cf;box-shadow:inset 0 3px #fff6db;gap:1.05em;padding:.44em}
 @media(max-width:700px){#app.dressing #options.on{gap:.62em}}
-@media (orientation:landscape){#options.on{gap:.3em;padding:.3em .4em}#options .opt{max-width:4.25vw;max-height:4.25vw}}
+@media (orientation:landscape){#options.on{gap:.3em;padding:.3em .4em}#options .opt{max-width:4.25vw;max-height:4.25vw}.client:not(.dressing) #options.on{gap:.18em}.client:not(.dressing) #options .opt{max-width:3.85vw;max-height:3.85vw}.client #left{gap:.3em}.client #left .pill{padding-right:.6em}}
 .opt{width:clamp(38px,4.7vw,63px);height:clamp(38px,4.7vw,63px);border:2px solid #71374455;border-radius:50%;background:var(--paint,#ffe7d3);box-shadow:inset 0 .15em #ffffff65,inset 0 -.12em #6e1b3122}
 .opt.chosen{outline:3px solid #ef587b;outline-offset:2px}
 .opt svg{width:88%}
@@ -229,10 +235,12 @@ h1{margin:0;font-size:1.6em;letter-spacing:-.02em;text-align:center;color:#b9426
  #options.on{left:50%;bottom:calc(100% + var(--s) + var(--pad) + 1.1em)}
  .opt{width:7.6vw;height:7.6vw}
  .card{width:min(91vw,78vh)}
- #job{flex-direction:row;left:50%;transform:translateX(-50%);animation:none}
+ #job{flex-flow:row wrap;justify-content:center;left:50%;transform:translateX(-50%);animation:none;width:min(93vw,35em)}
+ #job p{flex:1 0 100%}#job>#tada{margin:0 auto .1em}#job:has(#tada):before{content:"";order:1;flex:1 0 100%;margin-top:-.4em}.wish{order:2}
  #job:after{right:auto;left:47%;top:auto;bottom:-12px;border-width:0 3px 3px 0}
- #job .wish{width:calc(var(--s)*1.02);height:calc(var(--s)*1.02)}
- #tada{padding:.6em .9em}
+ .wish{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;gap:.2em;padding:.35em .3em;text-align:center}
+ .wish span{flex:none;width:100%}
+ #tada{padding:.35em .9em}
  .card:has(.maker){width:min(91vw,78vh)}
  .maker{flex-direction:column}.maker>canvas{width:min(52%,30vh)}.picks{width:100%}.dots{justify-content:center}
 }
@@ -259,6 +267,8 @@ h1{margin:0;font-size:1.6em;letter-spacing:-.02em;text-align:center;color:#b9426
  .tool{font-size:1em}
  .card{width:min(90vw,100vh)}
  #tray{padding:0 2vw}
+ .client #logo{display:none}#job{top:calc(env(safe-area-inset-top) + var(--pad));padding:.4em;gap:.3em;width:clamp(11em,27vw,17em)}
+ .wish{padding:.1em .4em .1em .25em}
  .opt{width:8vh;height:8vh}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -270,7 +280,7 @@ h1{margin:0;font-size:1.6em;letter-spacing:-.02em;text-align:center;color:#b9426
   <div id="room"></div><div id="mirror"></div><div id="photoBG"></div>
   <canvas id="studio" aria-label="Style your salon friend. Choose a tool and tap or drag it on them."></canvas>
   <canvas id="fx"></canvas>
-  <div id="logo"></div><div id="top" class="corner"></div><div id="left"><button id="friends" class="pill"></button><button id="clients" class="pill"></button></div><div id="job" hidden></div><div id="bottom" class="corner"></div>
+  <div id="logo"></div><div id="top" class="corner"></div><div id="left"><button id="friends" class="pill"></button><button id="free" class="pill" hidden></button><button id="clients" class="pill"></button></div><div id="job" hidden></div><div id="bottom" class="corner"></div>
   <div id="hint" role="status"></div>
  </div>
  <div id="bar"><div id="options"></div><div id="tray"></div><nav id="tabs"></nav></div>
@@ -448,7 +458,8 @@ const friends=[
 const topColor=['#60d8bf','#819efa','#ffbb43','#ff8ba8','#b59af3','#64b7d2','#ee6761','#423454'];
 const facePath='M0 98 C-119 98 -176 173 -163 307 C-157 393 -104 450 0 453 C104 450 157 393 163 307 C176 173 119 98 0 98Z';
 let ctx,now=0,feel='',feelTo=0,lookX=0,lookY=0,active=0,S,mode=0,tool='brush',booth=false,scene=0,stills=false;
-const P=()=>friends[active],kind=(i=active)=>friends[i].kind??i;
+// A client carries their own person in the model (`who`); a friend is looked up in the list.
+const P=()=>S?.who||friends[active],kind=()=>P().kind??active;
 const mix=(a,b,t)=>{let A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);return '#'+[16,8,0].map(s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t).toString(16).padStart(2,'0')).join('')};
 const shade=(a,t)=>mix(a,t>0?'#fff0ca':'#34152f',Math.abs(t));
 function grad(x,y,u,v,...colors){let q=ctx.createLinearGradient(x,y,u,v);colors.forEach((col,i)=>q.addColorStop(i/(colors.length-1),col));return q}
@@ -706,15 +717,14 @@ function ornaments(){
 
 const N=40;
 const bareNails=()=>({shape:0,n:Array.from({length:5},()=>({c:null,p:0,s:0,g:0}))});
-function initial(i){
- const f=friends[i];
- return {i,top:f.top,beard:f.beard||0,frames:0,ear:1,hat:0,clips:structuredCopy(f.clips),lash:0,pen:'#fb5684',paint:[],wet:0,foam:[],glitter:[],updo:0,mask:0,stick:[],nails:bareNails(),locks:roots(i).map(o=>({
+function initial(i,f=friends[i]){
+ return {i,...(i<0?{who:f}:{}),top:f.top,beard:f.beard||0,frames:f.frames||0,ear:f.ear??1,hat:0,clips:structuredCopy(f.clips),lash:0,pen:'#fb5684',paint:[],wet:0,foam:[],glitter:[],updo:0,mask:0,stick:[],nails:bareNails(),locks:roots(f.kind??i).map(o=>({
  n:o.bang?N:Math.round((o.base||30)*f.len),wave:f.wave,dx:0,dy:0,bend:0,colors:{}
  }))};
 }
 function structuredCopy(v){return JSON.parse(JSON.stringify(v))}
-function roots(friend){
- let a=[],i=kind(friend);
+function roots(i){
+ let a=[];
  for(let s of [-1,1]){
   for(let j=0;j<5;j++){
    let x=43+j*39;
@@ -931,7 +941,7 @@ let hairBaked=false;
 function refreshHair(){
  const old=ctx,before=locks;
  if(!hairFront){hairFront=layer();hairBack=layer();hairRaw=layer()}
- specs=roots(active);locks=specs.map((o,i)=>strand(o,S.locks[i],i));
+ specs=roots(kind());locks=specs.map((o,i)=>strand(o,S.locks[i],i));
  const changed=locks.map((pt,i)=>before[i]?.length!==pt.length||pt.some((q,k)=>!samePoint(q,before[i][k])));
  for(let back of [true,false]){
   // Brushing usually moves only the front or only the back, so leave the other alone.
@@ -985,8 +995,8 @@ art.ear=g(c(50,22,13,sun)+line('M50 35V47',ink,6)+star(50,64,57),'rotate(-10 50 
 art.beard=p('M50 56C32 6 16 63 5 38Q0 86 50 65Q100 86 95 38C85 63 68 6 50 56Z','#944d43')+gleam('M27 48Q34 39 40 47');
 const dyeBG=x=>x==='rainbow'?'linear-gradient(125deg,#ff6e94 15%,#ffca39 33%,#82e791 52%,#5edaf2 68%,#ac7bf8 84%)':x;
 let dye=9,cosmetic=1,memo=['brush','spray','shampoo','lips','bow','shirt','polish'],sound=true;
-const dyeNames=['Midnight','Cocoa','Copper','Orange','Blond','White','Silver','Slate','Rainbow','Red','Pink','Rose','Lilac','Purple','Blue','Aqua','Green','Lime'];
-const paintNames=['Berry','Cherry','Pink','Coral','Gold','Mint','Ocean','Purple','Cocoa','Snow'];
+const dyeNames=['Midnight','Cocoa','Copper','Orange','Blond','White','Silver','Slate','Rainbow','Red','Pink','Rose','Light purple','Purple','Blue','Aqua','Green','Lime'];
+const paintNames=['Dark red','Bright pink','Light pink','Orange','Yellow','Green','Blue','Purple','Brown','White'];
 const maskNames=['None','Kitty','Tiger','Puppy','Butterfly','Superhero','Bunny'],stickerNames=['Heart','Star','Rainbow','Butterfly','Lightning','Paw','Ladybug','Snowflake','Pumpkin','Clover'];
 const nailNames=['Round','Long','Square','Pointy'],gemNames=['None','Heart','Star','Daisy','Butterfly','Gem','Ladybug'];
 // Tools whose pictures sit still until dropped, like clips do.
@@ -995,16 +1005,16 @@ const btn=(k,name,cls='',id='')=>`<button ${id?'id="'+id+'"':''} aria-label="${n
 function mainUI(){
  logo();$('top').innerHTML=btn('home','All games','round','home')+btn(sound?'sound':'quiet','Sound','round','sound')+btn('album','Photo album','round','album')+btn('camera','Photo booth','round gold','camera');
  $('bottom').innerHTML=btn('undo','Undo','round','undo')+btn('redo','Redo','round','redo')+btn('reset','Start over','round','reset');
- $('friends').innerHTML=icon('friends')+'Friends';$('clients').innerHTML=icon('client')+'<span>Clients</span>';
- $('clients').onclick=()=>job?finishOrHint():nextClient();
- $('job').onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='skip'){endJob();tone(390)}else if(b.id==='tada')tada();else goalHelp(+b.dataset.goal)};
+ $('friends').innerHTML=icon('friends')+'Friends';$('free').innerHTML=icon('brush')+'Free play';
+ $('clients').onclick=()=>S.who?anotherClient():clientMode();$('free').onclick=freePlay;
+ $('job').onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='tada')tada();else goalHelp(+b.dataset.goal)};
  $('tabs').innerHTML=modes.map(([key,label,col],i)=>`<button class="tab" style="--color:${col}" data-mode="${i}">${icon(key)}${label}</button>`).join('');
  $('tabs').onclick=e=>{let b=e.target.closest('button');if(!b)return;switchMode(+b.dataset.mode)};
  $('home').onclick=()=>{save();location.href='../index.html'};$('friends').onclick=chooseFriend;$('album').onclick=album;$('camera').onclick=()=>photoMode(true);
  $('sound').onclick=()=>{sound=!sound;$('sound').innerHTML=icon(sound?'sound':'quiet');$('sound').setAttribute('aria-pressed',sound);if(sound){audioOn();chime()}save()};
  $('undo').onclick=()=>historyMove(-1);$('redo').onclick=()=>historyMove(1);
- $('reset').onclick=()=>question('Start over?',`Give ${safe(P().name)} their first look again?`,()=>{record();S=initial(active);afterChange();tray();chime()});
- jobUI();switchMode(0,true);
+ $('reset').onclick=()=>question('Start over?',`Give ${safe(P().name)} their first look again?`,()=>{record();S=initial(S.i,P());afterChange();tray();chime()});
+ modeUI();switchMode(0,true);
 }
 function switchMode(m,silent=false){
  if(dragging)stop();
@@ -1078,12 +1088,12 @@ function question(title,sub,yes,no=closeModal){
  tone(390);modal(title,`<p>${sub}</p><div class="actions"><button class="pill" id="no">${icon('close')}Cancel</button><button class="pill gold" id="yes">${icon('check')}Yes</button></div>`,b=>{if(b.id==='yes'){closeModal();yes()}else no()},no)
 }
 function visit(i){
- if(active!==i){models[active]=S;active=i;S=models[active];undo=[];redo=[];bits=[];if(job)endJob()}
- befores[i]=structuredCopy(S);paintDone=[];afterChange()
+ if(S.who||active!==i){keep();active=i;S=models[active];undo=[];redo=[];bits=[]}
+ befores[i]=structuredCopy(S);paintDone=[];afterChange();modeUI()
 }
 const mine=()=>friends.map((f,i)=>i).filter(i=>i>=6&&!friends[i].gone);
 function chooseFriend(){
- if(dragging)stop();tone(644);models[active]=S;
+ if(dragging)stop();tone(644);keep();
  const list=friends.map((f,i)=>i).filter(i=>!friends[i].gone),room=mine().length<9;
  modal('Pick a friend',`<div class="grid">${list.map(i=>`<div class="who"><button class="${active===i?'chosen':''}" data-friend="${i}"><canvas id="f${i}" width="416" height="407"></canvas>${safe(friends[i].name)}</button>${i>=6?`<button class="round edit" data-edit="${i}" aria-label="Change ${safe(friends[i].name)}">${icon('pencil',gold)}</button>`:''}</div>`).join('')}${room?`<button id="new" class="new"><span>${icon('more')}</span>New friend</button>`:''}</div>`,b=>{
    if(b.id==='new'){makeFriend();return}
@@ -1165,7 +1175,7 @@ function portrait(b,m,idx,po){
 }
 let befores={},duo=false;
 // "Before" is how this friend looked when they sat down, or their first look if nothing changed yet.
-function beforeLook(){let b=befores[active];return b&&JSON.stringify(b)!==JSON.stringify(S)?b:initial(active)}
+function beforeLook(){let b=befores[S.i];return b&&JSON.stringify(b)!==JSON.stringify(S)?b:initial(S.i,P())}
 function picture(cv,q){
  if(!q.before){portrait(cv,q.model,q.scene,q.pose);return}
  const half=document.createElement('canvas'),c=cv.getContext('2d'),w=cv.width,h=cv.height,gap=Math.round(w*.006),old=ctx;
@@ -1238,8 +1248,8 @@ function viewPhoto(i,fresh=false,ok=true){
  let q=photos[i],img=document.createElement('canvas');img.width=q.before?1440:1080;img.height=q.before?960:1080;
  picture(img,q);
  let src=img.toDataURL('image/png');
- modal(fresh?(ok?'Saved to album!':'Saved for this visit'):'Your look',`<img class="photo" alt="Styled salon portrait" src="${src}"><div class="actions">${btn('trash','Delete photo','round','delete')}<button class="pill" id="download">Save</button><button class="pill gold" id="style">${icon('brush')}Style</button></div>`,b=>{
-   if(b.id==='download')savePicture(src,'Peachy-'+(friends[q.model.i].name.replace(/[^\p{L}\p{N}]+/gu,'')||'friend')+'.png');
+ modal(fresh?(ok?'Saved to album!':'Saved for this visit'):'Your look',`<img class="photo" alt="Styled salon portrait" src="${src}"><div class="actions">${btn('trash','Delete photo','round','delete')}<button class="pill" id="download">Save</button>${q.model.who?'':`<button class="pill gold" id="style">${icon('brush')}Style</button>`}</div>`,b=>{
+   if(b.id==='download')savePicture(src,'Peachy-'+((q.model.who||friends[q.model.i]).name.replace(/[^\p{L}\p{N}]+/gu,'')||'friend')+'.png');
    if(b.id==='style'){
      delete friends[q.model.i].gone;visit(q.model.i);
      record();S=structuredCopy(q.model);afterChange();closeModal();photoMode(false);switchMode(0);react('happy')
@@ -1250,7 +1260,7 @@ function viewPhoto(i,fresh=false,ok=true){
 
 
 
-// Clients ask for a look in pictures. Nothing is timed and nothing can be lost:
+// Clients ask for a look in words and pictures. Nothing is timed and nothing can be lost:
 // each wish ticks itself off when the look matches, and tapping a wish opens the right tool.
 let job=null,hearts=0;
 const hairOf=()=>S.locks.filter((h,i)=>h.n&&i<16); // locks 16 and up are the fringe
@@ -1258,51 +1268,100 @@ const share=f=>{let l=hairOf();return l.length?l.filter(f).length/l.length:0};
 const dyed=v=>{let all=0,hit=0;for(let h of S.locks)for(let j=0;j<=h.n&&h.n;j++){all++;let col=h.colors[j];if(col&&(v===8?!colors.includes(col):col===colors[v]))hit++}return all&&hit/all>=.6};
 const meanLength=()=>{let l=S.locks.slice(0,16);return l.reduce((n,h)=>n+h.n,0)/l.length};
 const goals={
- dye:{group:1,of:[3,4,8,9,10,12,13,14,15,16,17],say:v=>dyeNames[v]+' hair',art:v=>v===8?svg(art.lock.replaceAll('@','url(#rb)')+'<defs><linearGradient id="rb" x2="1" y2="1"><stop stop-color="#ff5c86"/><stop offset=".3" stop-color="#ffca39"/><stop offset=".55" stop-color="#66e595"/><stop offset=".75" stop-color="#42bff5"/><stop offset="1" stop-color="#a06ff5"/></linearGradient></defs>'):icon('lock',colors[v]),ok:dyed,go:v=>{dye=v;openTool(1,'spray')}},
- updo:{group:2,of:[1,2,3,4,5,6],say:v=>styles[v],art:v=>icon('style'+v),ok:v=>S.updo===v,go:()=>openTool(0,'updo')},
- curl:{group:2,of:[1],say:()=>'Curly hair',art:()=>icon('curl'),ok:()=>share(h=>h.wave>1.4)>=.6,go:()=>openTool(0,'curl')},
- straight:{group:2,of:[1],say:()=>'Straight hair',art:()=>icon('straight'),ok:()=>share(h=>h.wave<.15)>=.6,go:()=>openTool(0,'straight')},
- short:{group:2,of:[1],say:()=>'Short hair',art:()=>icon('cut'),ok:()=>meanLength()<20,go:()=>openTool(0,'cut'),fits:()=>!S.updo&&meanLength()>25},
- long:{group:2,of:[1],say:()=>'Long hair',art:()=>icon('grow'),ok:()=>meanLength()>=33,go:()=>openTool(0,'grow'),fits:()=>!S.updo},
- clip:{group:3,of:['bow','flower','star','butter','heart','cherry'],say:v=>modes[4][3].find(q=>q[0]===v)[1],art:v=>icon(v),ok:v=>S.clips.some(q=>q[0]===v),go:v=>openTool(4,v)},
- ...Object.fromEntries([['crown',[1,2,3,4],['','A crown','Kitty ears','A cap','A flower crown']],['glasses',[1,2,3,4],['','Round glasses','Heart glasses','Sunglasses','Fancy glasses']],['ear',[2,3,4],['','','Hoop earrings','Heart earrings','Star earrings']],['shirt',[0,1,2,3,4,5,6,7],['Overalls','Blue hoodie','Daisy top','Heart top','Purple overalls','Star hoodie','Red stripes','Starry top']]].map(([k,of,n])=>[k,{group:k==='shirt'?6:3,of,say:v=>n[v],art:v=>svg(looks()[k][v]),ok:v=>S[wardrobe[k]]===v,go:()=>openTool(5,k)}])),
- lips:{group:4,of:[0,1,2,3,5,6,7],say:v=>paintNames[v]+' lips',art:v=>icon('lips',makeup[v]),ok:v=>S.lip===makeup[v],go:v=>{cosmetic=v;openTool(3,'lips')}},
- shadow:{group:4,of:[2,4,5,6,7],say:v=>paintNames[v]+' eyes',art:v=>icon('shadow',makeup[v]),ok:v=>S.shadow===makeup[v],go:v=>{cosmetic=v;openTool(3,'shadow')}},
- mask:{group:4,of:[1,2,3,4,5,6],say:v=>maskNames[v]+' face paint',art:v=>icon('mask'+v),ok:v=>S.mask===v,go:()=>openTool(3,'facepaint')},
- sticker:{group:4,of:[0,1,2,3,4,5,6,7,8,9],say:v=>stickerNames[v]+' sticker',art:v=>icon(stickers[v]),ok:v=>S.stick.some(q=>q[0]===stickers[v]),go:v=>{sticker=v;openTool(3,'sticker')}},
- nails:{group:5,of:[1,2,3,4,5,6,7],say:v=>paintNames[v]+' nails',art:v=>icon('polish',makeup[v]),ok:v=>S.nails.n.every(q=>q.c===makeup[v]),go:v=>{cosmetic=v;openTool(6,'polish')}},
+ dye:{group:1,of:[3,4,8,9,10,12,13,14,15,16,17],say:v=>dyeNames[v].toLowerCase()+' hair',how:v=>`Spray all the hair ${dyeNames[v].toLowerCase()}!`,art:v=>v===8?svg(art.lock.replaceAll('@','url(#rb)')+'<defs><linearGradient id="rb" x2="1" y2="1"><stop stop-color="#ff5c86"/><stop offset=".3" stop-color="#ffca39"/><stop offset=".55" stop-color="#66e595"/><stop offset=".75" stop-color="#42bff5"/><stop offset="1" stop-color="#a06ff5"/></linearGradient></defs>'):icon('lock',colors[v]),ok:dyed,fits:v=>v===8||![P().hair,P().end].some(col=>near(col,colors[v])),go:v=>{dye=v;openTool(1,'spray')}},
+ updo:{group:2,of:[1,2,3,4,5,6],say:v=>['','a ponytail','pigtails','a side braid','two braids','a bun','two little buns'][v],art:v=>icon('style'+v),ok:v=>S.updo===v,go:()=>openTool(0,'updo')},
+ curl:{group:2,of:[1],say:()=>'curly hair',how:()=>'Rub the curler on the hair!',art:()=>icon('curl'),ok:()=>share(h=>h.wave>1.4)>=.6,go:()=>openTool(0,'curl')},
+ straight:{group:2,of:[1],say:()=>'straight hair',how:()=>'Rub the straightener on the hair!',art:()=>icon('straight'),ok:()=>share(h=>h.wave<.15)>=.6,go:()=>openTool(0,'straight')},
+ short:{group:2,of:[1],say:()=>'short hair',how:()=>'Snip the hair with the scissors!',art:()=>icon('cut'),ok:()=>meanLength()<20,go:()=>openTool(0,'cut'),fits:()=>!S.updo&&meanLength()>25},
+ long:{group:2,of:[1],say:()=>'long hair',how:()=>'Rub the potion on the hair to grow it!',art:()=>icon('grow'),ok:()=>meanLength()>=33,go:()=>openTool(0,'grow'),fits:()=>!S.updo},
+ clip:{group:3,of:['bow','flower','star','butter','heart','cherry'],say:v=>`a ${{butter:'butterfly',flower:'daisy'}[v]||v} hair clip`,how:()=>'Tap the hair to put it on!',art:v=>icon(v),ok:v=>S.clips.some(q=>q[0]===v),go:v=>openTool(4,v)},
+ ...Object.fromEntries([['crown',[1,2,3,4],['','a crown','kitty ears','a cap','a flower crown']],['glasses',[1,2,3,4],['','round glasses','heart glasses','sunglasses','purple glasses']],['ear',[2,3,4],['','','hoop earrings','heart earrings','star earrings']],['shirt',[0,1,2,3,4,5,6,7],['orange overalls','a rainbow hoodie','a yellow daisy top','a pink heart top','purple overalls','a blue star hoodie','a red stripy top','a black sparkly top']]].map(([k,of,n])=>[k,{group:k==='shirt'?6:3,of,say:v=>n[v],art:v=>svg(looks()[k][v]),ok:v=>S[wardrobe[k]]===v,go:()=>openTool(5,k)}])),
+ lips:{group:4,of:[0,1,2,3,5,6,7],say:v=>paintNames[v].toLowerCase()+' lips',how:()=>'Tap the lips!',art:v=>icon('lips',makeup[v]),ok:v=>S.lip===makeup[v],go:v=>{cosmetic=v;openTool(3,'lips')}},
+ shadow:{group:4,of:[2,4,5,6,7],say:v=>paintNames[v].toLowerCase()+' eye shadow',how:()=>'Tap the eyes!',art:v=>icon('shadow',makeup[v]),ok:v=>S.shadow===makeup[v],go:v=>{cosmetic=v;openTool(3,'shadow')}},
+ mask:{group:4,of:[1,2,3,4,5,6],say:v=>v===5?'a superhero mask':`a ${maskNames[v].toLowerCase()} face`,art:v=>icon('mask'+v),ok:v=>S.mask===v,go:()=>openTool(3,'facepaint')},
+ sticker:{group:4,of:[0,1,2,3,4,5,6,7,8,9],say:v=>`a ${stickerNames[v].toLowerCase()} sticker`,how:()=>'Tap the face to stick it on!',art:v=>icon(stickers[v]),ok:v=>S.stick.some(q=>q[0]===stickers[v]),go:v=>{sticker=v;openTool(3,'sticker')}},
+ nails:{group:5,of:[1,2,3,4,5,6,7],say:v=>paintNames[v].toLowerCase()+' nails',how:()=>'Tap all five nails!',art:v=>icon('polish',makeup[v]),ok:v=>S.nails.n.every(q=>q.c===makeup[v]),go:v=>{cosmetic=v;openTool(6,'polish')}},
 };
 function openTool(m,t){memo[m]=t;switchMode(m,true)}
 const goalOK=([k,v])=>!!goals[k].ok(v);
+const near=(a,b)=>[1,3,5].reduce((n,i)=>n+(parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16))**2,0)<85**2;
+let lastKinds=[];
 function wishes(){
  const count=hearts<2?2:3,out=[],used=new Set();
  // The first wish is always about hair; this is a hair salon after all.
- for(let tries=0;out.length<count&&tries<200;tries++){
+ // For the first tries, skip the kinds of thing the last client asked for.
+ for(let tries=0;out.length<count&&tries<300;tries++){
   let k=any(Object.keys(goals)),g=goals[k],v=any(g.of);
-  if(used.has(g.group)||!out.length&&g.group>2||g.fits&&!g.fits()||goalOK([k,v]))continue;
+  if(used.has(g.group)||!out.length&&g.group>2||tries<100&&lastKinds.includes(k)||g.fits&&!g.fits(v)||goalOK([k,v]))continue;
   used.add(g.group);out.push([k,v])
  }
+ lastKinds=out.map(q=>q[0]);
  return out
 }
-function nextClient(){
- const others=friends.map((f,i)=>i).filter(i=>i!==active&&!friends[i].gone);
- closeModal();visit(any(others));switchMode(0,true);
- job={wishes:wishes(),before:structuredCopy(S),done:[]};
- save();resize();chime();react('happy',1100);hint(`${P().name} has a wish!`)
+
+// Every client is somebody new, made up on the spot. They are never one of the friends,
+// and nobody with the same name or the same hair as the last few clients walks in.
+const clientNames=['Amara','Archie','Bella','Benji','Cleo','Daisy','Dev','Elsie','Ezra','Freya','Gigi','Hana','Iris','Jada','Jojo','Kiki','Leila','Lottie','Mabel','Maddie','Mateo','Mei','Nell','Nico','Noor','Olive','Omar','Penny','Pippa','Priya','Quinn','Rafi','Rio','Rosa','Sadie','Sam','Sofia','Tess','Tilly','Toby','Uma','Violet','Wren','Yuki','Zadie','Zane'];
+const beardy=['Archie','Benji','Dev','Ezra','Mateo','Nico','Omar','Rafi','Sam','Toby','Zane'];
+let guest=null,waiting=null,met=[];
+function newPerson(){
+ let name,kind,pair;
+ for(let i=0;i<200;i++){
+  name=any(clientNames);kind=Math.floor(Math.random()*6);pair=Math.floor(Math.random()*hairs.length);
+  if(!met.some((q,j)=>q[0]===name||q[1]===kind&&q[2]===pair||j===0&&(q[1]===kind||q[2]===pair)))break
+ }
+ const some=(chance,list,no)=>Math.random()<chance?any(list):no,side=any([-1,1]);
+ return {name,kind,pair,skin:any(skins),hair:hairs[pair][0],end:hairs[pair][1],eye:any(eyesets),freck:Math.random()<.3,
+  top:Math.floor(Math.random()*topColor.length),len:any([.5,.7,.85,.95,1.05]),wave:any([.05,.5,.9,1.3,1.9]),
+  beard:beardy.includes(name)?some(.5,[1,2,3],0):0,frames:some(.25,[1,2,3,4],0),ear:some(.5,[0,2,3,4],1),
+  clips:some(.35,['bow','flower','star','butter','heart','cherry'].map(k=>[[k,side*152,190,82,side*.35]]),[])}
 }
-function endJob(){job=null;jobUI();save();resize()}
-function finishOrHint(){if(job.wishes.every(goalOK))tada();else goalHelp(job.wishes.findIndex(q=>!goalOK(q)))}
+function clientMode(){
+ closeModal();
+ if(!guest||!job){nextClient();return}
+ seat(guest);switchMode(0,true);chime();react('happy',1100)
+}
+function freePlay(){closeModal();visit(active);switchMode(0,true);chime();react('happy')}
+function seat(m){keep();S=m;undo=[];redo=[];bits=[];paintDone=[];afterChange();modeUI()}
+function nextClient(){
+ closeModal();job=null;
+ const who=waiting||newPerson();waiting=null;met=[[who.name,who.kind,who.pair],...met].slice(0,12);
+ seat(initial(-1,who));switchMode(0,true);
+ job={wishes:wishes(),before:structuredCopy(S),done:[]};
+ save();modeUI();resize();chime();react('happy',1100);puff(0,240,10,'heart',pink)
+}
+function anotherClient(){
+ if(!job)nextClient();
+ else if(job.wishes.every(goalOK))tada();
+ else if(undo.length||job.done.some(Boolean))question('New client?',`${safe(P().name)} is not done yet. Say goodbye?`,nextClient);
+ else nextClient()
+}
+function modeUI(){
+ const on=!!S.who;
+ $('app').classList.toggle('client',on);$('friends').hidden=on;$('free').hidden=!on;
+ $('clients').innerHTML=icon('client')+`<span>${on?'Next':'Clients'}</span>`;$('clients').setAttribute('aria-label',on?'Next client':'Clients');
+ jobUI()
+}
+// The first thing you see: pick a way to play.
+function startMenu(){
+ if(!(guest&&job))waiting=newPerson();
+ const body=`<div class="start"><button id="goClients"><canvas id="sc" width="460" height="430"></canvas>${icon('client')}<b>Clients</b><small>Give them the look they want!</small></button><button id="goFree"><canvas id="sf" width="460" height="430"></canvas>${icon('brush')}<b>Free play</b><small>Make any look you like!</small></button></div>`;
+ modal('How do you want to play?',body,b=>{if(b.id==='goClients')clientMode();if(b.id==='goFree')freePlay()},closeModal,true);
+ const show=()=>{if(!$('sc'))return;portrait($('sc'),waiting?initial(-1,waiting):guest,3,1);portrait($('sf'),models[active],0,2)};
+ show();Promise.allSettled(Object.values(graphics).map(im=>im.decode())).then(show);document.fonts?.ready.then(show)
+}
 function goalHelp(i){
- const [k,v]=job.wishes[i];goals[k].go(v);tone(660+i*90);hint(goals[k].say(v))
+ const [k,v]=job.wishes[i],g=goals[k];g.go(v);tone(660+i*90);hint(g.how?g.how(v):`Pick ${g.say(v)}!`)
 }
 function jobUI(){
- const el=$('job');el.hidden=!job;if(!job){el.innerHTML='';return}
+ const el=$('job'),on=job&&S.who;
+ $('clients').classList.toggle('gold',!!S.who&&!job);
+ el.hidden=!on;if(!on){el.innerHTML='';return}
  const ok=job.wishes.map(goalOK),all=ok.every(Boolean);
- el.classList.toggle('all',all);
- el.innerHTML=`<button id="skip" aria-label="Skip this client">${icon('close')}</button>`+job.wishes.map(([k,v],i)=>`<button class="wish ${ok[i]?'ok':''}" data-goal="${i}" aria-label="${goals[k].say(v)}${ok[i]?', done':''}">${goals[k].art(v)}${ok[i]?`<i>${icon('check')}</i>`:''}</button>`).join('')+(all?`<button id="tada" class="pill gold">${icon('heart')}Ta-da!</button>`:'')
+ el.innerHTML=(all?`<button id="tada" class="pill gold">${icon('heart')}Ta-da!</button>`:`<p>Hi! I’m <b>${safe(P().name)}</b>.<br>I want…</p>`)+job.wishes.map(([k,v],i)=>`<button class="wish ${ok[i]?'ok':''}" data-goal="${i}" aria-label="${goals[k].say(v)}${ok[i]?', done':''}">${goals[k].art(v)}<span>${goals[k].say(v)}</span>${ok[i]?`<i>${icon('check')}</i>`:''}</button>`).join('')
 }
 function checkJob(){
- if(!job)return;
+ if(!job||!S.who)return;
  const ok=job.wishes.map(goalOK),fresh=ok.findIndex((v,i)=>v&&!job.done[i]),was=job.wishes.length&&job.done.length===ok.length&&job.done.every(Boolean);
  job.done=ok;jobUI();
  if(ok.every(Boolean)&&!was){chime();react('happy',1600);party();hint('All done! Tap Ta-da!')}
@@ -1334,40 +1393,53 @@ let models=[],undo=[],redo=[],photos=[],lastFrame=0;
 const storeKey='peachy-salon-v1';
 function getData(k,f){try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}}
 // Anything unreadable in storage is replaced, so a damaged save can never stop the game opening.
-function repair(m,i){
- if(!m||typeof m!=='object'||m.i!==i||!Array.isArray(m.locks)||m.locks.length!==roots(i).length)return null;
+function repair(m,i,f=friends[i]){
+ if(!m||typeof m!=='object'||m.i!==i||!Array.isArray(m.locks)||m.locks.length!==roots(f.kind??i).length)return null;
  for(let h of m.locks){
   if(!h||typeof h!=='object')return null;
   for(let k of ['n','wave','dx','dy','bend'])if(!Number.isFinite(h[k]))return null;
   if(!h.colors||typeof h.colors!=='object')h.colors={};
   h.n=clamp(Math.round(h.n),0,N)
  }
- const base=initial(i),max={top:7,beard:3,frames:4,ear:4,hat:4,lash:3,updo:6,mask:6};
+ const base=initial(i,f),max={top:7,beard:3,frames:4,ear:4,hat:4,lash:3,updo:6,mask:6};
  for(let k in max)if(!(Number.isInteger(m[k])&&m[k]>=0&&m[k]<=max[k]))m[k]=base[k];
  for(let k of ['clips','stick','paint','foam','glitter'])m[k]=Array.isArray(m[k])?m[k].filter(q=>k==='paint'?Array.isArray(q?.pts):Array.isArray(q)):[];
  m.wet=clamp(+m.wet||0);
  if(!Array.isArray(m.nails?.n)||m.nails.n.length!==5||m.nails.n.some(q=>!q))m.nails=bareNails();
  return m
 }
+const hex=v=>/^#[0-9a-f]{6}$/i.test(v),human=q=>q&&hex(q.skin)&&hex(q.hair)&&hex(q.end)&&hex(q.eye)&&Number.isInteger(q.kind)&&q.kind>=0&&q.kind<6;
+function repairClient(m){
+ const w=m?.who;if(!human(w)||!Number.isFinite(w.len)||!Number.isFinite(w.wave))return null;
+ const top=(v,max,no)=>Number.isInteger(v)&&v>=0&&v<=max?v:no;
+ Object.assign(w,{name:String(w.name||'Friend').slice(0,10),len:clamp(w.len,.2,1.2),top:top(w.top,7,0),beard:top(w.beard,3,0),frames:top(w.frames,4,0),ear:top(w.ear,4,1),clips:Array.isArray(w.clips)?w.clips.filter(Array.isArray):[]});
+ return repair(m,-1,w)
+}
+const repairAny=m=>m?.who?repairClient(m):friends[m?.i]&&repair(m,m.i);
 function load(){
  let data=getData(storeKey,{}),album=getData(storeKey+'-album',[]);
  friends.length=6;
  for(let q of Array.isArray(data.custom)?data.custom.slice(0,60):[]){
-  const hex=v=>/^#[0-9a-f]{6}$/i.test(v),good=q&&hex(q.skin)&&hex(q.hair)&&hex(q.end)&&hex(q.eye)&&friends[q.kind]&&q.kind<6,b=friends[good?q.kind:0];
+  const good=human(q),b=friends[good?q.kind:0];
   friends.push(good?{name:String(q.name||'Friend').slice(0,10),skin:q.skin,hair:q.hair,end:q.end,eye:q.eye,kind:q.kind,freck:!!q.freck,top:topColor[q.top]?q.top:0,len:b.len,wave:b.wave,beard:0,clips:[],...(q.gone?{gone:true}:{})}:{...b,name:'Friend',kind:0,gone:true})
  }
  hearts=clamp(Math.floor(+data.hearts)||0,0,99999);
  active=friends[data.active]&&!friends[data.active].gone?data.active:0;sound=data.sound!==false;
  models=friends.map((_,i)=>repair(data.models?.[i],i)||initial(i));
- S=models[active];photos=(Array.isArray(album)?album:[]).filter(q=>q&&friends[q.model?.i]&&repair(q.model,q.model.i)&&scenes[q.scene]&&poses[q.pose]!=null);
- for(let q of photos)if(q.before&&!repair(q.before,q.model.i))delete q.before;
+ S=models[active];photos=(Array.isArray(album)?album:[]).filter(q=>q&&repairAny(q.model)&&scenes[q.scene]&&poses[q.pose]!=null);
+ for(let q of photos)if(q.before&&!(q.before.i===q.model.i&&repairAny(q.before)))delete q.before;
  befores[active]=structuredCopy(S);
- const j=data.job;if(j&&Array.isArray(j.wishes)&&j.wishes.length&&j.wishes.every(q=>goals[q?.[0]]?.of.includes(q[1]))&&repair(j.before,active))job={wishes:j.wishes,before:j.before,done:j.wishes.map(goalOK)};
+ guest=repairClient(data.guest);if(Array.isArray(data.met))met=data.met.filter(Array.isArray).slice(0,12);
+ if(guest){
+  if(data.client)S=guest;
+  const j=data.job;if(j&&Array.isArray(j.wishes)&&j.wishes.length&&j.wishes.every(q=>goals[q?.[0]]?.of.includes(q[1]))&&repairClient(j.before))job={wishes:j.wishes,before:j.before,done:Array.isArray(j.done)?j.done:[]}
+ }
 }
 let saveWarned=false;
+function keep(){if(S.who)guest=S;else models[active]=S}
 function save(){
- models[active]=S;checkJob();if(headroom(S)!==lifted&&W)resize();
- try{localStorage.setItem(storeKey,JSON.stringify({models:models.map((m,i)=>friends[i]?.gone?null:m),active,sound,custom:friends.slice(6),hearts,job}))}catch{if(!saveWarned){saveWarned=true;hint('Looks will only last until you close the game.')}}
+ keep();checkJob();if(headroom(S)!==lifted&&W)resize();
+ try{localStorage.setItem(storeKey,JSON.stringify({models:models.map((m,i)=>friends[i]?.gone?null:m),active,sound,custom:friends.slice(6),hearts,job,guest,met,client:!!S.who}))}catch{if(!saveWarned){saveWarned=true;hint('Looks will only last until you close the game.')}}
 }
 function historyUI(){$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
 function record(old=JSON.stringify(S)){
@@ -1379,7 +1451,7 @@ function historyMove(d){
  let a=d<0?undo:redo,b=d<0?redo:undo;
  if(!a.length)return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());afterChange();highlight();tone(d<0?420:610)
 }
-function hint(msg){$('hint').textContent=msg;$('hint').classList.add('show');clearTimeout(timeout);timeout=setTimeout(()=>$('hint').classList.remove('show'),1900)}
+function hint(msg){$('hint').textContent=msg;$('hint').classList.add('show');clearTimeout(timeout);timeout=setTimeout(()=>$('hint').classList.remove('show'),Math.max(1900,700+msg.length*85))}
 let glide=null,settled=false,lifted=0;
 function resize(){
  let box=$('stage').getBoundingClientRect();
@@ -1796,7 +1868,7 @@ function bind(){
 }
 
 
-init();bind();
+init();bind();startMenu();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{});
 

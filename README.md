@@ -2,7 +2,7 @@
 
 Games for kids. No ads, no accounts, no tracking. Progress is saved on the device.
 
-- **Peachy Salon**: a hair, makeup and dress-up salon. Clients ask for a look in pictures; there are no timers and no way to lose.
+- **Peachy Salon**: a hair, makeup and dress-up salon with two ways to play. In **Clients**, somebody new walks in each time and asks for a look in words and pictures. In **Free play**, style the salon friends any way you like. There are no timers and no way to lose.
 - **Mow & Grow**: mow, trim, edge, blow leaves, plant seeds and water in eight yards. Seeds are grown by the next visit, surprises hide in the tall grass, and coins buy mowers, drivers and yard decorations.
 - **Peachy Bakery**: mix, bake and decorate treats, then take a photo, eat them, or serve them to animal customers who order in pictures. Hearts open new treats and toppings. There is no way to lose, and a half-made treat is still there next time.
 
