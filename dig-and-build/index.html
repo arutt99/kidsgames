@@ -284,6 +284,19 @@ nav,
   width: 1.47em;
   animation: swipe 1.5s infinite ease-in-out;
 }
+#tip.tap svg {
+  animation-name: tap;
+}
+@keyframes tap {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(3px) scale(0.8);
+  }
+}
 @keyframes swipe {
   0% {
     transform: translateX(-5px);
@@ -6718,8 +6731,8 @@ var Ir = [
   ],
   fm = [
     "Swipe to drive through the grass",
-    "Swipe to a rock to smash it",
-    "Swipe to a bundle to pick it up",
+    "Tap a rock to smash it",
+    "Tap a bundle to pick it up",
     "Swipe over the marked area to dig",
     "Swipe to the pile to load up",
     "Swipe the roller over the gravel",
@@ -6792,11 +6805,11 @@ var KINDS = 25,
   CALLED = {
     0: { 12: ["Knock down the old garage"], 16: ["Pave the fire truck lot"] },
     1: { 14: ["Drill holes for the big posts"] },
-    2: { 0: ["Clear the beach grass"], 2: ["Pick up the driftwood", "Swipe to the driftwood to pick it up"], 14: ["Drill holes for the stilts"], 16: ["Lay the beach path"] },
+    2: { 0: ["Clear the beach grass"], 2: ["Pick up the driftwood", "Tap the driftwood to pick it up"], 14: ["Drill holes for the stilts"], 16: ["Lay the beach path"] },
     3: { 12: ["Knock down the old barn"] },
-    5: { 2: ["Collect the crystals", "Swipe to the crystals to pick them up", "Collector"], 5: ["Roll the moon dust flat", "Swipe the roller over the launch site"], 6: ["Pour the launch pad"] },
-    6: { 1: ["Crack the jawbreakers", "Swipe to a jawbreaker to crack it"], 2: ["Collect the candy sticks", "Swipe to the candy sticks to pick them up", "Stick loader"], 6: ["Pour the chocolate", "Swipe across the base to pour", "Choco mixer"], 16: ["Lay the candy path"] },
-    7: { 0: ["Plow the snow", "Swipe to plow through the deep snow", "Snow plow"], 1: ["Break the ice blocks", "Swipe to an ice block to smash it"], 16: ["Pave the ski path"] },
+    5: { 2: ["Collect the crystals", "Tap the crystals to pick them up", "Collector"], 5: ["Roll the moon dust flat", "Swipe the roller over the launch site"], 6: ["Pour the launch pad"] },
+    6: { 1: ["Crack the jawbreakers", "Tap a jawbreaker to crack it"], 2: ["Collect the candy sticks", "Tap the candy sticks to pick them up", "Stick loader"], 6: ["Pour the chocolate", "Swipe across the base to pour", "Choco mixer"], 16: ["Lay the candy path"] },
+    7: { 0: ["Plow the snow", "Swipe to plow through the deep snow", "Snow plow"], 1: ["Break the ice blocks", "Tap an ice block to smash it"], 16: ["Pave the ski path"] },
     8: { 12: ["Knock down the old boat shed"] },
     9: { 16: ["Pave the museum lot"] },
     10: { 14: ["Drill holes for the posts"], 16: ["Make the forest path"] },
@@ -6826,6 +6839,9 @@ var KINDS = 25,
   // The jobs done by driving back and forth over the ground, and the ones done at certain spots.
   SWEEPS = [0, 3, 5, 6, 15, 16, 17, 18, 21, 22, 24],
   STOPS = [1, 2, 12, 13, 14, 19, 20, 23],
+  // Rocks and logs: a tap on one sends the truck to it, and swipes do nothing.
+  TAPS = [1, 2],
+  tapping = () => TAPS.includes(lt()),
   onBase = (s) => [3, 4, 5, 6, 24].includes(s),
   // What the building stands on. Without one it gets a bed of wood chips when the crane arrives.
   FLOORS = { 5: [9737371, "#8d8a96"], 6: [6042391, "#5a3018"], 9: [12825755, "#b9ac98"], 11: [3503204, "#35746a"] },
@@ -7293,6 +7309,8 @@ function makeLeft(s, e) {
 }
 // Puts out everything a site's plan calls for.
 function layOut() {
+  // the ones from the last time have to go first, or they stay behind when their twins are cleared away
+  for (let s in props) props[s].forEach(Nn);
   (Nn(lefts), (lefts = He($n)), (props = {}));
   for (let s of STOPS) {
     if (!inPlan(s)) continue;
@@ -7810,6 +7828,8 @@ function $_(s) {
     return;
   }
   let r = s.tx ?? n, a = s.tz ?? i;
+  // when this one was only in the way, it carries on to the one it was sent to
+  route && !route.dir && route.aim.k !== t && (nextPick = route.aim.k);
   sn = { k: t, x: r, z: a, start: zt, dur: TAKES[e], fx: Y.x, fz: Y.z, low: props[e]?.[t]?.position.y ?? 0, was: 0 };
   thump(0.3, 180, 0.25);
 }
@@ -7920,7 +7940,7 @@ function pose(s, moving = !1) {
   (tn.g.position.set(Y.x, 0.03 + tilt.y + f, Y.z), tn.g.rotation.set(tilt.pitch - tilt.squat, Y.angle, tilt.roll + f * 0.6));
 }
 // ---- Steering: a swipe sends the machine, or the load on the crane, that way. It keeps going
-// until something needs doing, the edge is reached or another swipe turns it. ----
+// until something needs doing, the edge is reached or another swipe turns it. Rocks and logs are tapped instead. ----
 var route = null, // { dir: [x, z], or null when it goes straight to aim; lane: the line it settles onto; aim: what it is heading for; until: where to stop }
   queued = null, // a swipe made while the machine is busy
   hook = { x: 4.9, z: 1.16 }, // where the crane is holding its load
@@ -8178,7 +8198,7 @@ function qb(s) {
     let [i, r] = Sm(n.tx ?? n.x, n.y, n.tz ?? n.z),
       a = Sm(n.tx ?? n.x, n.y + 1.24, n.tz ?? n.z)[1],
       o = Math.hypot(i - s.clientX, Math.max(0, s.clientY - r, a - s.clientY));
-    o < t && o < Math.max(31, (Wi / viewWide) * 1.264) && ((e = n), (t = o));
+    o < t && o < Math.max(31, (Wi / viewWide) * (tapping() ? 1.9 : 1.264)) && ((e = n), (t = o));
   }
   return e;
 }
@@ -8291,11 +8311,16 @@ var SWIPE = 18, // how far a finger moves before it counts as a swipe
   steering = () => !gn.open && !On && !Gi && lt() !== GARDEN && !settling();
 addEventListener("pointerdown", (s) => {
   if (s.button !== 0 || !steering()) return;
+  if (tapping()) {
+    // It goes as soon as the finger lands, so a tap that slides a little still counts.
+    s.target === Bs && !wi && goTo(s);
+    return;
+  }
   strokes.set(s.pointerId, { x: s.clientX, y: s.clientY, dir: null, tap: s.target === Bs });
 });
 addEventListener("pointermove", (s) => {
   let e = strokes.get(s.pointerId);
-  if (!e || !steering()) return;
+  if (!e || !steering() || tapping()) return;
   let t = s.clientX - e.x,
     n = s.clientY - e.y,
     i = Math.hypot(t, n);
@@ -8312,11 +8337,16 @@ function liftFinger(s) {
   let e = strokes.get(s.pointerId);
   if (!e) return;
   strokes.delete(s.pointerId);
-  if (!e.tap || s.type !== "pointerup" || !steering() || wi) return;
-  // A tap on something to do goes over to it. Everything else is a swipe.
+  e.tap && s.type === "pointerup" && steering() && !wi && goTo(s);
+}
+// A tap on something to do goes over to it. Everything else is a swipe.
+function goTo(s) {
   let t = SWEEPS.includes(lt()) ? null : qb(s);
-  if (!t) Vs(onCrane() ? "Swipe to swing the crane" : "Swipe to drive", 1.3);
-  else if (sn) t.k !== sn.k && (nextPick = t.k);
+  if (!t) return Vs(tapping() ? jobHint(lt()) : onCrane() ? "Swipe to swing the crane" : "Swipe to drive", 1.3);
+  if (sn && t.k === sn.k) return;
+  // a sparkle shows which one was picked
+  tapping() && (li(t.tx, 0.9, t.tz, [Ae, At], 8, 0.7), ai(520, 0.12, 0.05, "triangle", 780));
+  if (sn) nextPick = t.k;
   else ((swing = null), (route = { dir: null, lane: 0, aim: t }), onCrane() && lift(t.k));
 }
 addEventListener("pointerup", liftFinger);
@@ -8430,6 +8460,7 @@ function Dr() {
           ][io]
         : jobHint(s);
   ((Fe("tip").innerHTML = Tn("hand") + i),
+    (Fe("tip").className = tapping() ? "tap" : ""),
     s === 11 &&
       ((Fe("horn").className = e === 3 ? "round green" : "round yellow"),
       Fe("horn").setAttribute("aria-label", "Finish garden")));
@@ -8652,6 +8683,7 @@ function ao() {
 function Zb() {
   (Ur("How to play", ao),
     Ti("Swipe up, down, left or right to drive. The machine keeps going, and does its job when it gets there."),
+    Ti("For rocks and logs, just tap one and the truck goes to it."),
     Ti("Every site has its own jobs: knock down a shed, dig a moat, plow a field or fuel a rocket. Build it again and the jobs change."),
     Ti("Drive over the marked ground until it is all done. When the crane comes, swipe to swing it over the gold circles."),
     Ti("Pick colors, plant a garden and take a look around. Stars buy new paint for your machines."),
