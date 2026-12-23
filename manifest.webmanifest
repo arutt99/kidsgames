@@ -1,0 +1,15 @@
+{
+  "name": "Peachy Salon",
+  "short_name": "Peachy Salon",
+  "description": "A hair and makeup salon to play with. No ads, no accounts, works offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffd8bb",
+  "theme_color": "#ffb9ae",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
