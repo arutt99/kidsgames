@@ -5235,7 +5235,8 @@ function Oc(s, e, t, n, i, r) {
       B(l, bi, 0, 1.773, 0.297, 3.045, 1.797, 0.124);
       for (let u of [-1, 1]) B(l, Ae, u * 0.546, 1.773, 0.366, 0.125, 1.861, 0.081);
       (B(l, Ae, 0, 1.774, 0.382, 3.087, 0.122, 0.078), B(l, Nt, 0, 0.816, 0.414, 3.491, 0.236, 0.449));
-      for (let u = -1; u <= 1; u++) Mf(l, u, 0.88, 0.405, 0.78, 16734051);
+      let box = He(l, 0, 0.88, 0);
+      for (let u = -1; u <= 1; u++) Mf(box, u, 0.47, 0.72, 16734051);
     } else {
       B(l, 5520948, 0, 1.335, 0.284, 2.987, 2.675, 0.147);
       for (let u of [-1, 1])
@@ -5276,7 +5277,7 @@ function E_(s) {
       B(e, Ae, 0, 1.299, 0.341, 2.077, 0.188, 0.112),
       B(e, Ae, 0, 1.291, 0.339, 0.168, 2.309, 0.122),
       B(e, Ae, 0, 0.101, 0.227, 2.656, 0.253, 0.847, 0.063)),
-    s === 11 && (cs(e, 0, 0, 0.724, 0), Mf(e, -0.46, 0, 0.572, 1.02, $t)),
+    s === 11 && (cs(e, 0, 0, 0.724, 0), Mf(e, -0.46, 0.572, 1.02, $t)),
     Ct(e)
   );
 }
@@ -6412,7 +6413,7 @@ Bs.onpointerup =
     };
 var to = He(oo);
 for (let s = 0; s < 23; s++) {
-  let e = Ze(to, Ae, 0, 0, 0, 0.088, 0.035, 0.088, 8);
+  let e = Ze(to, Ae, 0, 0, 0, 0.088, 0.035, 0.088, 20);
   e.castShadow = !1;
 }
 function Yb() {
@@ -6433,7 +6434,9 @@ function Yb() {
   for (let a = s; a < 22; a++) to.children[a].visible = !1;
   let i = wn.at(-1),
     r = to.children[22];
-  (r.position.set(i.x, 0.221, i.z), r.scale.setScalar(2.59 + 0.28 * Math.sin(zt * 10)));
+  // The dots are flat discs, so the pulsing one at the end keeps its thickness.
+  let size = 0.24 + 0.03 * Math.sin(zt * 10);
+  (r.position.set(i.x, 0.221, i.z), r.scale.set(size, 0.035, size));
 }
 // When a menu opens or closes, the second tap of a double tap must not press what is now under the finger.
 var changed = -1e4,
