@@ -500,7 +500,7 @@ async function assets(){
   let n=k===1?4:3,s=img.naturalWidth/n;
   sprites[k]=Array.from({length:k===1?16:6},(_,i)=>{
    let a=layer(Math.round(s),Math.round(s)),g=a.getContext('2d');
-   g.drawImage(img,i%n*s,Math.floor(i/n)*s,s,s,0,0,a.width,a.height);if(k===1&&i===2)g.clearRect(281,0,35,314);return a
+   g.drawImage(img,i%n*s,Math.floor(i/n)*s,s,s,0,0,a.width,a.height);if(k===1&&i===2)g.clearRect(281,0,35,314);if(k===2&&i===4)g.clearRect(a.width*.975,0,a.width,a.height);return a
   })
  }));
  // Ice is the one ingredient that is not in the picture sheets.
@@ -594,7 +594,142 @@ function whisk(x,y,a){
   box(-13,-259,5,80,4,'#ffffff80')
  })
 }
-function bowl(x,y,scale,angle,full=false){
+// ---------- what is in the bowl ----------
+// Smooth random hills, for heaps of flour and sugar.
+function hills(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=ease(x-i),v=ease(y-j),r=(a,b)=>rnd(a*7.3+b*131.7);
+ return (r(i,j)*(1-u)+r(i+1,j)*u)*(1-v)+(r(i,j+1)*(1-u)+r(i+1,j+1)*u)*v
+}
+// A heap of powder, lit from the top left. Each grain is worked out once and the picture is kept.
+function heap(kind){
+ return cached('heap'+kind,()=>{
+  let sugar=kind===1,W=500,H=330,a=layer(W,H),g=a.getContext('2d'),im=g.createImageData(W,H),d=im.data;
+  let [lo,mid,hi]=(sugar?['#a9a3b5','#eceaf3','#ffffff']:['#b99a72','#f3e4c8','#fffcf3']).map(rgb),z=new Float32Array(W*H),edge=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   let u=(x-W/2)/(W*.44),v=(y-H*.6)/(y<H*.6?H*.53:H*.34),a=Math.atan2(v,u),r=Math.hypot(u,v)*(1+.16*(hills(Math.cos(a)*1.6+9,Math.sin(a)*1.6+kind*5)-.5)+.05*(hills(Math.cos(a)*6+30,Math.sin(a)*6)-.5)),i=y*W+x;
+   edge[i]=clamp((1-r)*(sugar?26:16));
+   z[i]=r<1?Math.pow(1-r,.85)*125+hills(x/70,y/50)*14+hills(x/26,y/20)*(sugar?2:3.4)+hills(x/9,y/8)*.7:0
+  }
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   let i=y*W+x;if(!edge[i])continue;
+   let l=.56+(z[i+1]-z[i-1])*.17+(z[i+W]-z[i-W])*.13-.16*clamp((y/H-.6)*2.4)+(rnd(i)-.5)*(sugar?.34:.1);
+   if(sugar&&rnd(i+7)>.985)l=1.2;l=clamp(l)*2;let [p,q]=l<1?[lo,mid]:[mid,hi];if(l>=1)l--;
+   for(let k=0;k<3;k++)d[i*4+k]=p[k]+(q[k]-p[k])*l;d[i*4+3]=255*edge[i]
+  }
+  g.putImageData(im,0,0);return a
+ })
+}
+// Everything put in so far. Things that are still being poured or falling are only partly there.
+function contents(now){
+ let arrived=i=>{let d=S.drops.find(d=>d.i===i);return d?clamp(((now-d.t)/dropTime(i)-(pours(i)?.3:.62))/(pours(i)?.45:.1)):1};
+ let milk=S.added.includes(4)?arrived(4):0;
+ if(milk>0){let k=.35+.65*Math.sqrt(milk);oval(0,56,300*k,140*k,radial(-60,20,330,'#ffffff','#fffaf0','#efe2cc'));oval(-120*k,20,60*k,14*k,'#ffffffcc',null,0,-.2)}
+ for(let i of S.added){
+  let k=arrived(i);if(k<=0)continue;
+  if(i===2){if(performance.now()-S.shell>=560){
+   oval(69,27,108,74,radial(50,20,110,'#fff6cf55','#ffeeb099','#ffe9a5c0'),'#fffbe8b0',4);
+   oval(66,20,51,41,'#b8560026');oval(65,14,50,40,radial(48,-4,58,'#ffe25a','#ffb010','#e87a06'));oval(46,-2,15,8,'#fffdea',null,0,-.4);oval(82,30,20,5,'#ffd96a90',null,0,-.3)
+  }}
+  else if(i===3){for(let j=0;j<2;j++)group(139-j*58,-38+j*17,1,.29-j*.55,()=>{shadow(0,46,62,16,.22);box(-46,-19,90,66,10,linear(0,10,0,47,'#f4bd4c','#dd9a2c'));box(-46,-31,90,58,10,linear(-40,-31,30,30,'#fffbd6','#ffe57e','#ffd65c'));draw('M-36 -22h52',null,'#ffffffb0',5)})}
+  else if(i===16){iceCube(-30,48,38,.3);iceCube(34,66,33,-.35);iceCube(-96,32,30,-.1)}
+  else if(i===6)stamp(1,6,-22,62,150,.2);
+  else if(i!==4){
+   let xx=i?-56:-142,yy=i?52:4,s=.25+.75*Math.cbrt(k);
+   shadow(xx+8,yy+36*s,128*s,30*s,.24);c.drawImage(heap(i),xx-125*s,yy+52*s-165*s,250*s,165*s)
+  }
+ }
+ if(S.flavor!=null){let k=arrived(flavorArt[S.flavor]);if(k>0)stamp(1,flavorArt[S.flavor],12,-40,119)}
+}
+// Stirring really moves what is in the bowl: a brush the size of the whisk picks up the
+// picture under it and drags it along, so the colors streak, then marble, then blend.
+let batter=null,brush=null;
+function seedBatter(){
+ let a=layer(1280,600),now=performance.now();S.drops=[];S.shell=-1e4;
+ on(a,()=>{c.translate(320,146);c.beginPath();c.ellipse(0,-4,318,140,0,0,tau);c.clip();contents(now)},true);
+ batter={a,s:S,turn:0,trail:[]};brush=brush||layer(260,190);
+ // A half-stirred bowl that is opened again gets the stirring it already had.
+ for(let j=0,n=Math.round(S.stir*150),x,y;j<=n;j++){let X=215*Math.sin(j*.31),Y=20+82*Math.cos(j*.27);if(j)smear(x,y,X,Y,S.stir/150);x=X;y=Y}
+ batter.trail=[]
+}
+function smear(x0,y0,x1,y1,gain){
+ let g=batter.a.getContext('2d'),b=brush.getContext('2d'),dist=Math.hypot(x1-x0,y1-y0),n=clamp(Math.ceil(dist/11),1,14),W=brush.width,H=brush.height,X=x=>(x+320)*2,Y=y=>(y+146)*2;
+ for(let j=0;j<n;j++){
+  let ax=x0+(x1-x0)*j/n,ay=y0+(y1-y0)*j/n,bx=x0+(x1-x0)*(j+1)/n,by=y0+(y1-y0)*(j+1)/n;
+  b.globalCompositeOperation='copy';b.drawImage(batter.a,X(ax)-W/2,Y(ay)-H/2,W,H,0,0,W,H);
+  b.globalCompositeOperation='destination-in';b.save();b.translate(W/2,H/2);b.scale(1,H/W);
+  let q=b.createRadialGradient(0,0,0,0,0,W/2);q.addColorStop(0,'#000');q.addColorStop(.55,'#000c');q.addColorStop(1,'#0000');b.fillStyle=q;b.fillRect(-W/2,-W/2,W,W);b.restore();
+  g.globalAlpha=.86;g.drawImage(brush,X(bx)-W/2,Y(by)-H/2);g.globalAlpha=1
+ }
+ // The whisk also leaves a little finished batter behind it.
+ let col=flavors[S.flavor];
+ g.save();g.translate(X(x1),Y(y1));g.scale(1,.7);let q=g.createRadialGradient(0,0,0,0,0,170);q.addColorStop(0,shade(col,.08));q.addColorStop(1,shade(col,.08).replace('rgb','rgba').replace(')',',0)'));
+ g.globalAlpha=clamp(gain*9,0,.5);g.fillStyle=q;g.fillRect(-170,-170,340,340);g.restore();
+ batter.turn+=((x0-0)*(y1-20)-(y0-20)*(x1-0))/9e4;
+ batter.trail.push([x1,y1]);if(batter.trail.length>26)batter.trail.shift()
+}
+function stirred(){
+ let v=S.stir,col=flavors[S.flavor],e=ease(clamp((v-.3)/.7));
+ if(batter?.s!==S)seedBatter();
+ {let m=k=>mixed('#fff6e6',shade(col,k),clamp(v*1.4));oval(0,31,305,148,radial(-44,-46,260,m(.4),m(.1),m(-.05)))}
+ c.drawImage(batter.a,-320,-146,640,300);
+ if(e>0){c.save();c.globalAlpha*=e;oval(0,31,305,148,radial(-44,-46,260,shade(col,.43),col,shade(col,-.18)));c.restore()}
+ // Lumps get smaller until they are gone.
+ let left=1-clamp((v-.15)/.7);
+ if(v>.05&&left>0)for(let j=0;j<34;j++){let r=(3+rnd(j+3)*9)*left*clamp(v*6),d=Math.sqrt(rnd(j+50))*.9,a=j*2.4+batter.turn*(1.4-d);let x=290*d*Math.cos(a),y=36+118*d*Math.sin(a);oval(x+1,y+2,r,r*.7,shade(col,-.22));oval(x,y,r,r*.7,j%3?shade(col,.6):'#fff8ea')}
+ folds(col,.5*v,batter.turn);
+ // The track of the whisk stays in the batter for a moment, then sinks in.
+ let q=batter.trail;c.save();c.lineCap='butt';
+ for(let j=1;j<q.length;j++){
+  let u=j/q.length,w=.6*u*clamp(v*2.5),[ax,ay]=q[j-1],[bx,by]=q[j],nx=-(by-ay),ny=bx-ax,l=Math.hypot(nx,ny)||1;
+  for(let [o,k,z] of [[-26,-.2,9],[-20,.45,4],[20,-.2,9],[26,.45,4],[0,-.13,8],[5,.35,3]]){let p=new Path2D,dx=nx/l*o,dy=ny/l*o*.6;p.moveTo(ax+dx,ay+dy+20);p.lineTo(bx+dx,by+dy+20);c.globalAlpha=w;draw(p,null,shade(col,k),z*u+1)}
+ }
+ c.restore();
+ if(S.added.includes(6))crumbs(26,0,24,250,112,batter.turn)
+}
+// Soft ribbons in smooth batter.
+function folds(col,k,turn){
+ let was=c.globalAlpha;c.globalAlpha=was*k;
+ group(0,16,1,0,()=>{
+  for(let i=0;i<6;i++){
+   let r=46+i*40,a=turn*(1.25-i*.1)+i,len=2.6+rnd(i)*1.1;
+   for(let [o,l,w] of [[0,-.13,17],[-8,.42,6]]){let p=new Path2D;for(let j=0;j<=26;j++){let b=a+len*j/26,R=r+o+9*Math.sin(j*.35+i*2);p.lineTo(R*Math.cos(b),R*Math.sin(b))}draw(p,null,shade(col,l),w)}
+  }
+ },.46);
+ c.globalAlpha=was
+}
+const pours=i=>i===0||i===1||i===4,dropTime=i=>pours(i)?1150:620;
+// Where each thing lands, on the worktop.
+const landing={0:[242,262],1:[328,306],3:[484,212],4:[430,300],16:[380,290],6:[362,302]};
+// One ingredient on its way: bags, bowls and jugs tip and pour, everything else drops in.
+function dropIn(d,now){
+ let p=(now-d.t)/dropTime(d.i),[tx,ty]=S.flavor!=null?[396,200]:landing[d.i]||[396,220];
+ if(p>=1)return;
+ if(!pours(d.i)){
+  let q=clamp(p/.62);if(p>.72)return;
+  let y=-70+(ty+70)*q*q;
+  if(d.i===3)for(let j=0;j<2;j++)group(tx+39-j*58,y-10+j*17-20*(1-q)*j,1,.29-j*.55+(1-q)*(j?1.6:-2.2),()=>{box(-46,-19,90,66,10,'#eeaa37');box(-46,-31,90,58,10,linear(0,-31,0,30,'#fff6b9','#ffdb64'))});
+  else if(d.i===16)for(let j=0;j<3;j++)iceCube(tx-30+j*50,y-j*34*(1-q),36-j*3,(1-q)*(j-1)*3+.2);
+  else place(sprites[1][d.i],tx,y,150,(1-q)*1.5);
+  return
+ }
+ let milk=d.i===4,dir=milk?-1:1,tip=ease(clamp(p/.26))-ease(clamp((p-.84)/.16)),a=dir*(milk?1.2:1.95)*tip,cx=tx-dir*(milk?76:62),cy=80-60*(1-ease(clamp(p/.2)))-60*ease(clamp((p-.86)/.14));
+ let lx=milk?-46:0,ly=milk?-62:-58,mx=cx+lx*Math.cos(a)-ly*Math.sin(a),my=cy+lx*Math.sin(a)+ly*Math.cos(a);
+ let from=clamp((p-.2)/.16),to=clamp((p-.74)/.12),top=my+(ty-my)*to*to,end=my+(ty-my)*from*from;
+ if(end>top+2){
+  if(milk){
+   let w=9+2*Math.sin(p*60);draw('M'+(mx-w)+' '+top+'Q'+(mx-w*.6)+' '+(top+40)+' '+(mx-w*.7)+' '+end+'H'+(mx+w*.7)+'Q'+(mx+w*.7)+' '+(top+40)+' '+(mx+w)+' '+top+'Z',linear(mx-w,0,mx+w,0,'#e9dcc6','#ffffff','#fff8ec','#e4d5bd'));
+   if(from===1)for(let j=0;j<3;j++){let q=(p*5+j/3)%1;oval(mx,ty,14+46*q,(14+46*q)*.42,null,'rgba(214,196,165,'+.7*(1-q)+')',3)}
+  }else{
+   let col=d.i?'#f6f3fb':'#fff6e4';
+   c.save();c.globalAlpha=.75;draw('M'+(mx-9)+' '+top+'L'+(mx-17)+' '+end+'H'+(mx+17)+'L'+(mx+9)+' '+top+'Z',linear(mx-17,0,mx+17,0,col+'00',col,col,col+'00'));c.restore();
+   for(let j=0;j<90;j++){let q=(p*4.4+rnd(j))%1,y=my+(ty-my)*q*q,z=d.i?1.7:2.4;if(y<top||y>end)continue;oval(mx+(rnd(j+100)-.5)*(20+34*q),y,z,z,j%3?col:d.i?'#cfc9e0':'#dcc6a2')}
+  }
+ }
+ // A soft puff where flour lands.
+ if(d.i===0&&p>.36)for(let j=0;j<9;j++){let q=clamp((p-.36-j*.02)/.6),r=(18+58*q)*(.7+.6*rnd(j)),x=mx+(j-4)*(10+17*q),y=ty-10-54*q*rnd(j+20);if(q>0)oval(x,y,r,r*.8,radial(x,y,r,'rgba(255,249,236,'+.42*(1-q)+')','rgba(255,249,236,0)'))}
+ place(sprites[1][d.i],cx,cy,158,a)
+}
+function bowl(x,y,scale,angle,full=false,now=performance.now()){
  group(x,y,scale,angle,()=>{
   let b=linear(-318,0,318,0,'#318c8c','#9be4d9','#6fd6c8','#4ac1b9','#329896','#64d5c8');
   oval(0,232,147,42,'#28877f','#286f6c',3);
@@ -607,37 +742,12 @@ function bowl(x,y,scale,angle,full=false){
   oval(0,-4,320,141,linear(0,-141,0,150,'#559f9b','#9cd5c8','#fcfff4','#cef8e7'),'#fffce3',6);
   c.save();c.beginPath();c.ellipse(0,-4,316,138,0,0,tau);c.clip();
   oval(-14,80,236,110,'#48867c26')
-  let color=flavors[S.flavor],v=full?1:S.stir,falling=performance.now()-S.shell<560;
-  let chips=S.added.includes(6);
-  if(S.added.includes(4)||v>0)oval(0,56,300,140,'#fffae9')
-  if(!full){
-   c.save();c.globalAlpha=1-v;
-   group(0,25,1-v*.34,v*5,()=>{
-    for(let i of S.added){
-     if(i===2){if(!falling){oval(69,25,102,73,'#fffbe4b5');oval(65,16,50,40,radial(54,0,54,'#fff692','#ffb617','#e76b04'));oval(47,3,15,7,'#fffdcb')}}
-     else if(i===3){for(let j=0;j<2;j++)group(139-j*58,-38+j*17,1,.29-j*.55,()=>{box(-46,-19,90,66,10,'#eeaa37');box(-46,-31,90,58,10,linear(0,-31,0,30,'#fff6b9','#ffdb64'))})}
-     else if(i===16){iceCube(-30,48,38,.3);iceCube(34,66,33,-.35);iceCube(-96,32,30,-.1)}
-     else if(i===6)stamp(1,6,-22,62,150,.2)
-     else if(i!==4){
-      let xx=i?-56:-142,yy=i?39:-11;
-      oval(xx,yy,120,72,radial(xx-36,yy-38,130,'#ffffff',i?'#fffbf9':'#fff4dc','#e6c9a4'));
-      for(let j=0;j<165;j++)oval(xx+100*Math.cos(2*j)*Math.sin(35*j),yy+60*Math.sin(2*j)*Math.sin(35*j),2,2,j%2?'#fff9':'#bc96622b')
-     }
-    }
-    if(S.flavor!=null)stamp(1,[5,6,7,9][S.flavor],12,-40,119)
-   },1-v*.4);c.restore()
-  }
-  if(v>0){
-   c.globalAlpha=Math.min(1,v*1.85);
-   oval(0,31,305,148,radial(-44,-46,260,shade(color,.43),color,shade(color,-.18)));
-   group(0,16,1,0,()=>{
-    for(let i=0;i<6;i++){
-     let p=new Path2D;p.arc(0,0,46+i*40,v*31+i,v*31+i+3.7);draw(p,null,shade(color,-.1),18);
-     let q=new Path2D;q.arc(0,0,39+i*40,v*31+i+.14,v*31+i+2.7);draw(q,null,shade(color,.4),7)
-    }
-   },.46);
-   if(chips)crumbs(26,0,24,250,112,v*3)
-  }
+  let color=flavors[S.flavor],chips=S.added.includes(6);
+  if(full){
+   oval(0,31,305,148,radial(-44,-46,260,shade(color,.43),color,shade(color,-.18)));folds(color,1,2);
+   if(chips)crumbs(26,0,24,250,112,3)
+  }else if(stage==='stir'&&S.stir>0)stirred();
+  else contents(now);
   c.restore();
   draw('M-321 15 C-293 192 292 192 321 15',null,'#e4fff4b5',6)
   if(!full&&stage==='stir'){
@@ -649,12 +759,9 @@ function bowl(x,y,scale,angle,full=false){
 function crumbs(n,x,y,w,h,turn=0){for(let j=0;j<n;j++){let d=Math.sqrt(rnd(j)),a=j*2.4+turn;group(x+w*d*Math.cos(a),y+h*d*Math.sin(a),1,a,()=>{box(-8,-6,16,12,3,'#54291c');box(-6,-5,8,4,2,'#8d5139')})}}
 function mixScene(now){
  shadow(385,488,348,63);
- bowl(384,240,1,0);
- for(let i of S.drops){
-  let p=clamp((now-i.t)/440);
-  if(p<1)stamp(1,i.i,385+Math.sin(p*3.14)*66,50+p*200,158*(1-p**4),p*2)
- }
- S.drops=S.drops.filter(i=>now-i.t<440);
+ bowl(384,240,1,0,false,now);
+ for(let d of S.drops)dropIn(d,now);
+ S.drops=S.drops.filter(d=>now-d.t<dropTime(d.i));
  if(S.egg!=null){
   // The egg waits on the rim of the bowl for three taps.
   let q=Math.max(0,1-(now-S.tapped)/260);
@@ -675,23 +782,151 @@ function mixScene(now){
   c.globalAlpha=1
  }
 }
-function pan(x,y,k,p){
- group(x,y,k,0,()=>{
-  const square=S.r===4, paper=S.r===0,tub=S.r===7;
-  const shell=(w,h,y,col,stroke)=>square?box(-w,y-h,w*2,h*2,27,col,stroke,3):oval(0,y,w,h,col,stroke,3)
-  shell(223,86,57,paper?'#ea6a81':tub?'#5fb7d8':'#64717d','#573e37')
-  box(-224,0,448,70,13,linear(-224,0,224,0,...(paper?['#ce3950','#ffa6b1','#de4467']:tub?['#4aa3c8','#d6f4ff','#5fb7d8']:metal)))
-  if(paper||S.r===5)for(let i=-9;i<=9;i++)box(i*22,3,10,126-i*i*.5,6,paper?'#be3c5466':'#60586442')
-  shell(238,99,0,linear(-235,0,238,0,...metal),'#6a6e78');
-  shell(216,85,0,linear(0,-80,0,72,'#354252','#9bacb8'),'#fff6e8')
-  if(p>0){
-   let color=flavors[S.flavor],q=Math.sqrt(p);
-   shell(215*q,83*q,27*(1-q),radial(-60,-50,211,shade(color,.46),color,shade(color,-.17)));
-   oval(-55*q,0,92*q,17*q,'#fff9cf30');
-   if(S.added.includes(6))crumbs(Math.ceil(16*q),0,27*(1-q),175*q,60*q)
+// ---------- pans, and what happens to the batter in the oven ----------
+// Shared shades. Raw batter is a flat, pale copy of the baked picture; baking fades one into the other.
+const ease=t=>t*t*(3-2*t),risenBy=t=>ease(clamp(t/.72)),brownBy=t=>ease(clamp((t-.28)/.72));
+function cached(key,make){return recolored[key]||(recolored[key]=make())}
+function rawOf(key,img,col,k=.74){
+ return cached('raw-'+key+col,()=>{let a=layer(img.width,img.height),g=a.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=k;g.fillStyle=col;g.fillRect(0,0,a.width,a.height);return a})
+}
+// Draws part of a picture (sx,sy,sw,sh from 0 to 1), raw at t=0 and baked at t=1.
+function baking(key,img,col,t,x,y,w,h,[sx,sy,sw,sh]=[0,0,1,1],k){
+ let n=img.width,put=q=>c.drawImage(q,sx*n,sy*n,sw*n,sh*n,x,y,w,h),was=c.globalAlpha;
+ if(t<1)put(rawOf(key,img,col,k));
+ c.globalAlpha=was*t;put(img);c.globalAlpha=was
+}
+// The cupcake picture taken apart: just the paper cup, or just the cake.
+function cupPart(f,paper){
+ return cached('cup'+(paper?'paper':f),()=>{
+  let src=sprites[2][0],n=src.width,g0=src.getContext('2d'),m=g0.getImageData(0,0,n,n).data,a=layer(n,n),g=a.getContext('2d');
+  g.drawImage(paper?src:dough(0,f),0,0);let im=g.getImageData(0,0,n,n),d=im.data;
+  for(let i=0,j=0;i<n*n;i++,j+=4){
+   let cakey=clamp((m[j+1]-m[j+2]-14)/26),x=i%n/n,y=Math.floor(i/n)/n;
+   // Nothing above the middle of the rim's front edge is paper, apart from the frill at the sides.
+   if(Math.hypot((x-.49)/.44,(y-.36)/.29)<1)cakey=1;if(y>.74)cakey=0;
+   d[j+3]*=paper?1-cakey:cakey
   }
-  if(S.r===2){box(-46,-44,92,80,19,linear(-46,0,46,0,...metal));oval(0,-38,46,21,'#687282','#e5eefb',4)}
+  g.putImageData(im,0,0);return a
  })
+}
+// Little bubbles that come up through hot batter and pop.
+function bubbles(n,w,h,y,col,now,k=1){
+ if(k<=0)return;let was=c.globalAlpha;
+ for(let j=0;j<n;j++){
+  let q=(now/900+rnd(j+60))%1,s=Math.floor(now/900+rnd(j+60)),d=Math.sqrt(rnd(j+s*7)),a=rnd(j*3+s)*tau,r=(3+rnd(j+5)*6)*Math.sin(q*Math.PI);
+  c.globalAlpha=was*k*.8;oval(w*d*Math.cos(a),y+h*d*Math.sin(a),r,r*.62,shade(col,.3),shade(col,-.2),1.5)
+ }
+ c.globalAlpha=was
+}
+// Flat batter spreading over the bottom of a pan as it is poured, q from 0 to 1.
+function batterPool(shell,w,h,q,y,col){
+ shell(w*q,h*q,y,radial(-60,-50,w,shade(col,.4),col,shade(col,-.17)),shade(col,-.24),3);
+ oval(-w*.26*q,y-h*.38*q,w*.4*q,h*.13*q,'#fff9cf38')
+}
+// p is how full the pan is and t how far it has baked. The pan's middle is at 0,0.
+function pan(x,y,k,p,t=0,now=0){
+ group(x,y,k,0,()=>{
+  let r=S.r,f=S.flavor??0,col=flavors[f],up=risenBy(t),brown=brownBy(t),q=Math.sqrt(p);
+  const square=r===4,shell=(w,h,y,fill,stroke,l=3)=>square?box(-w,y-h,w*2,h*2,27,fill,stroke,l):oval(0,y,w,h,fill,stroke,l);
+  if(r===0){
+   // A paper cup on its own: the same cup the finished cupcake sits in.
+   let W=430,H=372,X=-.49*W,Y=143-.965*H,u=(a,b)=>[X+a*W,Y+b*H],[cx,cy]=u(.49,.42),rx=.45*W,ry=.275*H,paper=cupPart(0,true);
+   oval(cx,cy,rx,ry,linear(0,cy-ry,0,cy+ry,'#c24a61','#ee8d9b','#f7a9b3'),'#f6a3ae',5);
+   for(let j=0;j<26;j++){let a=Math.PI*(1+(j+.5)/26);draw('M'+(cx+rx*Math.cos(a))+' '+(cy+ry*Math.sin(a))+'L'+(cx+rx*.8*Math.cos(a))+' '+(cy+48+ry*.8*Math.sin(a)),null,'#a8384f38',5)}
+   if(p>0){
+    c.save();c.beginPath();c.ellipse(cx,cy,rx*1.01,ry*1.09,0,0,tau);c.rect(cx-rx*1.01,Y-40,rx*2.02,cy-Y+40);c.clip();
+    group(cx,cy+52-34*p,1,0,()=>{batterPool(shell,rx*(.55+.41*q)*q,ry*(.55+.41*q)*q,1,0,col);if(t>0)bubbles(12,rx*.7,ry*.7,0,col,now,1-t*2.4)});
+    if(t>0){
+     c.globalAlpha=clamp(up*1.5-.5);oval(cx,cy+4,rx,ry*1.08,mixed(shade(col,-.1),ramps[f][0],brown));
+     let s=.62+.38*up,b=Y+.72*H;c.globalAlpha=clamp(t*7);
+     baking('top'+f,cupPart(f),col,brown,cx-.49*W*(.94+.06*up),b-.72*H*s,W*(.94+.06*up),H*s)
+    }
+    c.restore()
+   }
+   c.drawImage(paper,X,Y,W,H);return
+  }
+  if(r===5){
+   // The tart shell is made of dough too, so it goes in pale and comes out golden.
+   let W=452,H=352,X=-.49*W,Y=126-.95*H,img=dough(5,f),cx=0,cy=Y+.435*H,rx=.372*W,ry=.297*H;
+   oval(0,96,176,48,linear(0,50,0,146,'#8d9aa5','#4c5864'),'#3b444d',3);
+   let shellPic=cached('shell',()=>{let s=sprites[2][5],n=s.width,a=layer(n,n),g=a.getContext('2d');g.drawImage(s,0,0);g.globalCompositeOperation='destination-out';g.beginPath();g.ellipse(.49*n,.435*n,.37*n,.297*n,0,0,tau);g.fill();return a});
+   oval(cx,cy,rx+3,ry+3,linear(0,cy-ry,0,cy+ry,...(t>.5?['#b87a35','#e0a55a']:['#d3ab72','#f1d6a4'])));
+   if(p>0){
+    c.save();c.beginPath();c.ellipse(cx,cy,rx+2,ry+2,0,0,tau);c.clip();
+    group(cx,cy+26*(1-p),1,0,()=>{batterPool(shell,rx*(q+.01),ry*(q+.01),1,0,col);if(t>0)bubbles(10,rx*.8,ry*.8,0,col,now,1-t*1.8)});
+    if(t>0){c.globalAlpha=brown;c.drawImage(img,X,Y,W,H)}
+    c.restore()
+   }
+   baking('shell',shellPic,'#f0d8a8',brown,X,Y,W,H,undefined,.66);return
+  }
+  if(r===3){
+   // A flat baking sheet with paper. The ball of dough slumps and spreads into a cookie.
+   let sheet=(w1,w2,y1,y2,R,fill,edge,l)=>{let p=new Path2D;p.moveTo(0,y1);p.arcTo(w1,y1,w2,y2,R);p.arcTo(w2,y2,0,y2,R);p.arcTo(-w2,y2,-w1,y1,R);p.arcTo(-w1,y1,0,y1,R);p.closePath();draw(p,fill,edge,l)};
+   sheet(222,270,-50,142,30,linear(0,-40,0,142,'#5d6872','#39424c'),'#343b44',3);
+   sheet(222,270,-62,126,30,linear(-262,0,262,0,...metal),'#6a6e78',3);sheet(207,250,-50,111,22,linear(0,-50,0,110,'#7b8893','#a9b6c0'));
+   sheet(192,231,-43,104,8,linear(0,-44,0,106,'#f2e6d2','#fffaf0'),'#e2cfb2',2);
+   if(p>0){
+    let W=(200+190*up)*(.35+.65*q),H=(176+4*up)*(.3+.7*q),img=dough(3,f),b=104-16*(1-up);
+    shadow(0,b-12,W*.6,H*.26,.35);
+    baking('cookie'+f,img,shade(col,.12),brown,-W*.49,b-H,W,H,undefined,.6)
+   }
+   return
+  }
+  const paperless=r===7?'#5fb7d8':'#64717d';
+  shell(223,86,57,paperless,'#573e37');
+  box(-224,0,448,70,13,linear(-224,0,224,0,...(r===7?['#4aa3c8','#d6f4ff','#5fb7d8']:metal)));
+  shell(238,99,0,linear(-235,0,238,0,...metal),'#6a6e78');
+  if(r===6){
+   // Five round hollows, one for each ball.
+   shell(224,90,0,linear(0,-85,0,80,'#8d9ba8','#c3d0da'),'#fff6e8');
+   for(let [x,y] of [[0,-50],[-122,-14],[122,-14],[-62,38],[62,38]]){
+    let e=p*56;
+    oval(x,y,58,35,linear(0,y-35,0,y+35,'#2f3b49','#7d8d9b'),'#e8f1f6',3);
+    if(p>0){oval(x,y+5*(1-p),e,34*p,radial(x-16,y-10,60,shade(col,.4),col,shade(col,-.15)))}
+    if(t>0){
+     c.save();c.beginPath();c.ellipse(x,y,58,35,0,0,tau);c.rect(x-70,y-90,140,90);c.clip();c.globalAlpha=clamp(t*6);
+     let R=56,s=.45+.45*up;group(x,y,1,0,()=>{cakeBall(0,0,R,f);if(brown<1){c.globalAlpha*=1-brown;oval(0,0,R+1,R+1,radial(-14,-20,R*1.4,shade(col,.4),col,shade(col,-.12)))}},s);
+     c.restore()
+    }
+   }
+   return
+  }
+  shell(216,85,0,linear(0,-80,0,72,'#354252','#9bacb8'),'#fff6e8');
+  const post=()=>{box(-46,-44,92,80,19,linear(-46,0,46,0,...metal));oval(0,-38,46,21,'#687282','#e5eefb',4)};
+  if(p>0&&t===0||p>0&&r===7){batterPool(shell,215*q,83*q,1,27*(1-q),col);if(S.added.includes(6))crumbs(Math.ceil(16*q),0,27*(1-q),175*q,60*q)}
+  if(t>0&&r===7){c.globalAlpha=clamp(3*t);place(scoop(f),0,-20-88*t,150+190*t);c.globalAlpha=1}
+  if(t>0&&r!==7){
+   // Everything below the front of the pan's rim is hidden by the pan.
+   c.save();c.beginPath();c.rect(-320,-500,640,500);square?c.roundRect(-216,-85,432,170,27):c.ellipse(0,0,216,85,0,0,tau);c.clip();
+   let edge=ramps[f],side=u=>linear(-216,0,216,0,...[edge[0],edge[1],edge[2],edge[1],edge[0]].map((v,i)=>mixed(shade(col,[-.2,0,.2,0,-.2][i]),v,u))),h=8+46*up;
+   if(r===2){
+    let w=432+6*up,H=(150+58*up);
+    batterPool(shell,215,83,1,0,col);post();
+    baking('donut',dough(2,f),col,brown,-.49*w,84-H*.98-6*up,w,H)
+   }else if(r===4){
+    draw('M-214 -60V'+(-h+60)+'V85H214V-60Z',side(brown*.9));
+    baking('brownie',dough(4,f),col,brown,-215,-84-h,430,168+h*.25,[.055,.055,.82,.575]);
+    if(t<.45){c.globalAlpha=1-t/.45;box(-215,-84-h,430,168,24,radial(-60,-50-h,260,shade(col,.4),col,shade(col,-.15)));group(0,-h,1,0,()=>{crumbs(16,0,0,175,60);bubbles(14,170,60,0,col,now)})}
+   }else{
+    // One layer of sponge. It is stacked and filled once it is out of the pan.
+    let e=2*Math.sin(up*3);
+    draw('M-214 '+-h+'V0A214 84 0 0 0 214 0V'+-h+'Z',side(brown));
+    c.save();c.beginPath();c.ellipse(0,-h,214+e,83+e,0,0,tau);c.clip();
+    baking('cake',dough(1,f),col,brown,-224,-h-88,448,176,[.025,.005,.92,.59]);
+    if(t<.5){c.globalAlpha=1-t*2;oval(0,-h,220,88,radial(-60,-50-h,240,shade(col,.4),col,shade(col,-.17)));c.globalAlpha=1;group(0,-h,1,0,()=>bubbles(18,175,62,0,col,now,1-t*2))}
+    c.restore()
+   }
+   c.restore()
+  }else if(r===2)post()
+ })
+}
+function mixed(a,b,k){let u=rgb(a),v=rgb(b);return 'rgb('+u.map((w,i)=>Math.round(w+(v[i]-w)*k)).join()+')'}
+// Soft wisps that rise, spread and fade.
+function steam(x,y,now,k,n=5,w=230){
+ for(let j=0;j<n*5;j++){
+  let q=(now/3400+rnd(j+11))%1,X=x+(j%n-(n-1)/2)*w/n+Math.sin(q*4+j*2)*(6+26*q),r=20+46*q;
+  group(X,y+14-q*170,r,0,()=>oval(0,0,1,1,radial(0,0,1,'rgba(255,255,255,'+.2*k*Math.sin(Math.PI*q)+')','rgba(255,255,255,'+.08*k*Math.sin(Math.PI*q)+')','#ffffff00')),r*1.5)
+ }
 }
 function pourScene(){
  let p=S.fill;
@@ -730,14 +965,6 @@ function mitt(x,y,k,flip,col){
  })
 }
 function snowflake(x,y,r){for(let i=0;i<3;i++){let a=i*Math.PI/3+y*.02;draw('M'+(x-r*Math.cos(a))+' '+(y-r*Math.sin(a))+'L'+(x+r*Math.cos(a))+' '+(y+r*Math.sin(a)),null,'#ffffffd0',2.4)}}
-// The treat growing in its pan, drawn around the pan's middle.
-function risen(t){
- c.save();c.globalAlpha=clamp(3*t);
- if(S.r===6)for(let [x,y] of [[-120,-10],[0,-32],[120,-10],[-62,24],[62,24]])cakeBall(x,y-14*t,30+22*t,S.flavor);
- else if(S.r===7)place(scoop(S.flavor),0,-20-88*t,150+190*t);
- else group(0,100,1.286,0,()=>c.drawImage(base,-382,-516,768,555),(S.r===8?.27:.3)+(S.r===8?.46:.54)*t);
- c.restore()
-}
 const panSpot=()=>[384,440-126*S.slide,.78-.22*S.slide];
 function ovenScene(now){
  let t=S.bake,ice=S.r===7,lit=S.step==='bake'&&t<1,[px,py,k]=panSpot();
@@ -757,14 +984,14 @@ function ovenScene(now){
  box(85,145,598,316,26,ice?radial(386,320,340,'#e6f9ff','#8ccfe9','#3f86a8'):warm?radial(386,350,340,'#ffd379','#d96627','#5b3123'):linear(0,150,0,440,'#341f21','#9c6041'));
  for(let i=0;i<16;i++)draw('M'+(116+36*i)+' 366 l'+(i-7.5)*5+' 37',null,ice?'#ffffffb0':'#ffcba9',6)
  box(85,396,598,12,6,linear(0,396,0,408,...metal));
- let inside=S.slide>.45,load=()=>group(px,py,k,0,()=>{shadow(0,70,250,40,.35);pan(0,0,1,1);if(t>0)risen(t)});
+ let inside=S.slide>.45,load=()=>group(px,py,k,0,()=>{shadow(0,70,250,40,.35);pan(0,0,1,1,t,now)});
  if(inside)load();
  if(lit&&ice)for(let j=0;j<16;j++)snowflake(100+rnd(j)*560,160+(rnd(j+40)*290+now*(.03+.03*rnd(j+9)))%290,6+rnd(j+3)*7);
  c.restore();
- if(lit&&!ice)for(let j=0;j<3;j++)draw('M'+(300+84*j)+' '+(214+Math.sin(j+now/260)*10)+'q-22 -12 0 -28t0 -27',null,'#fff9',6)
+ if(lit&&!ice&&t>.3)steam(px,py-70,now,.5*clamp((t-.3)*3),4,210);
  ovenDoor(S.door,ice);
  if(!inside)load();
- if(t===1&&S.door>.3)for(let j=0;j<4;j++)draw('M'+(250+90*j)+' '+(190+Math.sin(j+now/260)*9)+'q-26 -14 0 -34t0 -32',null,'rgba(255,255,255,'+.62*S.door+')',9)
+ if(t===1&&S.door>.3&&!ice)steam(px,py-90,now,S.door,5,300);
  if(t===1)for(let i of [-1,1]){
   // Mitts wait on the counter, then sit ready, then hold the pan.
   let w=S.mitts,g=S.reach,x=384+i*(235+55*(1-w)),y=478-8*w,hx=px+i*232*k,hy=py+22;
@@ -772,19 +999,20 @@ function ovenScene(now){
  }
 }
 
-const base=layer(),cake=layer();
+const base=layer(),cake=layer(),dry=layer();
 function on(a,f,clear=true){
  const prev=c;c=a.getContext('2d');c.save();c.setTransform(2,0,0,2,0,0);c.lineJoin=c.lineCap='round';
  if(clear)c.clearRect(0,0,768,555);f();c.restore();c=prev
 }
 const colors=['#fff5d9','#fc759c','#80412f','#68dec1','#ba8aff','#ffca3d','#52c5fa','#f34246'];
 const plates=['#ff9ba5','#90e1db','#b7b0fc','#ffce73','#fffbec','#92d67e','#ffb3c7']
+const makeBalls=f=>pops.forEach(([x,y,R])=>cakeBall(x,y,R,f));
 function makeBase(){
  on(base,()=>{
   let r=S.r,f=S.flavor;
   if(r===6){
    for(let [x,y] of pops){draw('M'+x+' '+y+'L384 452L'+(384-(x-384)*.13)+' 512',null,'#b9a08c',13);draw('M'+x+' '+y+'L384 452L'+(384-(x-384)*.13)+' 512',null,'#fffaf0',9)}
-   pops.forEach(([x,y,R])=>cakeBall(x,y,R,f));bow(384,440,1)
+   makeBalls(f);bow(384,440,1)
   }else if(r===7){cone();place(scoop(f),384,178,318)}
   else if(r===8){place(dough(1,f),384,338,372);place(dough(1,f),...topTier)}
   else place(dough(r,f),384,287,430)
@@ -803,24 +1031,193 @@ function plate(idx){
  oval(384,345,283,144,'#fffdf4');
  shadow(391,401,251,102,.58)
 }
-// Where the glaze goes on each treat: x, y, width, height, scale.
-const glazed=[[[379,229,191,133]],[[377,211,189,115]],[[381,261,184,168]],[[380,273,188,161]],[[378,223,169,119]],[[374,271,165,147]],
- pops.map(([x,y,R])=>[x,y-R*.1,190,168,R*.98/190]),[],[[378,272,189,115,.865],[380,136.6,189,115,.558]]];
 const glazes=[...colors,'#ff9ac0','#6a4bc0'];
 const rainbow=['#ff8fa6','#ffb37c','#ffe37d','#a5e59a','#8fd6fb','#c3a8fb'];
-function glaze(ix){
- if(S.r===7)return sauce(ix);
- glazed[S.r].forEach((g,i)=>{if(S.r===8&&i)place(dough(1,S.flavor),...topTier);icing(ix,S.r,...g)})
-}
 function twinkles(w,h){for(let j=0;j<44;j++){let d=Math.sqrt(rnd(j))*.92,a=rnd(j+99)*tau;j%5?oval(w*d*Math.cos(a),h*d*Math.sin(a),1.4+j%3*.8,1.4+j%3*.8,'#ffffffcc'):star(w*d*Math.cos(a),h*d*Math.sin(a),6,'#fff3a8',j)}}
-// Sauce runs down the ice cream, following its swirls.
-function sauce(ix){
- let img=ix===8?sprites[3][5]:recolor('sauce'+ix,sprites[3][0],[shade(glazes[ix],-.5),shade(glazes[ix],-.12),shade(glazes[ix],.3)]);
- let edge=(d=0)=>{let p=new Path2D('M200 0H568V150');for(let x=560;x>=208;x-=4){let u=(x-384)/176;p.lineTo(x,d+176-34*u*u+30*Math.pow(.5+.5*Math.sin(x*.105),2)*(1-.4*Math.abs(u)))}p.closePath();return p};
- c.save();c.clip(edge(6));c.globalAlpha=.55;place(recolor('sauce-edge'+ix,sprites[3][0],[shade(glazes[ix],-.6),shade(glazes[ix],-.4),shade(glazes[ix],-.1)]),384,178,318);c.restore();
- c.save();c.clip(edge());place(img,384,178,318);
- if(ix===9){c.translate(384,130);c.beginPath();c.ellipse(0,8,76,74,0,0,tau);c.clip();twinkles(80,80)}
- c.restore()
+// ---------- decorations that sit in the treat ----------
+// Which way the treat faces at a point: right, down and towards you, each from -1 to 1.
+// Nothing comes back for a point beside the treat, on the plate.
+const unit=(x,y,z)=>{let l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l]},level=unit(0,-.4,.9);
+function surface(x,y,r=S.r){
+ if(r===8)return surface((x-384)/.558+384,(y-179)/.558+287,1)||surface((x-384)/.865+384,(y-338)/.865+287,1);
+ const ball=(cx,cy,rx,ry,k=1,e=2)=>{let u=(x-cx)/rx,v=(y-cy)/ry,d=Math.hypot(u,v);if(d>1)return null;let s=k*Math.pow(d,e-1);return unit(u/(d||1)*s,v/(d||1)*s-.12,Math.sqrt(Math.max(.03,1-s*s)))};
+ if(r===0)return ball(379,228,191,150,.96)||(y>228&&y<489&&Math.abs(x-379)<190-.22*(y-250)?unit((x-379)/190,.5,.55):null);
+ if(r===1){
+  let u=(x-378)/195,v=(y-201)/123,d=Math.hypot(u,v);
+  if(d<1){let e=Math.pow(d,14)*.55;return unit(u*e,level[1]+(v+.5)*e,level[2])}
+  return Math.abs(u)<1&&v>0&&y<360+123*Math.sqrt(1-u*u)?unit(u,.22,Math.sqrt(1-u*u)+.05):null
+ }
+ if(r===2){
+  let u=x-379,v=y-281,a=Math.atan2(v/200,u/204),R=Math.hypot(u/204,v/203),h=Math.hypot(u/49,(v+3)/34);if(R>1||h<1)return null;
+  let hole=1/Math.hypot(Math.cos(a)*204/49,Math.sin(a)*203/34),s=clamp((R-hole)/(1-hole)*2-1,-1,1)*.97;return unit(Math.cos(a)*s,Math.sin(a)*s-.1,Math.sqrt(1-s*s))
+ }
+ if(r===3)return ball(379,283,203,206,.95,4);
+ if(r===4){if(x<183||x>568||y<94||y>486)return null;return y<342?level:unit(0,.45,.9)}
+ if(r===5){let d=Math.hypot((x-380)/162,(y-259)/131);return d<1?level:ball(380,283,205,206,.9,3)}
+ if(r===6){for(let [a,b,R] of [pops[2],pops[0],pops[1]]){let n=ball(a,b,R+2.5,R+2.5,.98);if(n)return n}return null}
+ return Math.hypot((x-384)/150,(y-190)/150)<1?ball(384,190,152,152,.9):null
+}
+const sun=unit(-.46,-.62,.64),shine=unit(-.46,-.62,1.64),lit=n=>Math.max(0,n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2]);
+function soften(a,W,H,r,times=2){
+ let b=new Float32Array(a.length),n=2*r+1;
+ for(let k=0;k<times;k++){
+  for(let y=0;y<H;y++){let s=0,o=y*W;for(let x=-r;x<=r;x++)s+=x>=0&&x<W?a[o+x]:0;for(let x=0;x<W;x++){b[o+x]=s/n;s+=(x+r+1<W?a[o+x+r+1]:0)-(x>=r?a[o+x-r]:0)}}
+  for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=y>=0&&y<H?b[y*W+x]:0;for(let y=0;y<H;y++){a[y*W+x]=s/n;s+=(y+r+1<H?b[(y+r+1)*W+x]:0)-(y>=r?b[(y-r)*W+x]:0)}}
+ }
+ return a
+}
+// How far glaze runs at each place along its front edge. No two drips are alike.
+function runs(n,min,max,seed){
+ let list=Array.from({length:n},(_,j)=>({at:(j+.5+.62*(rnd(seed+j)-.5))/n,w:(.34+.2*rnd(seed+j+20))/n,h:min+(max-min)*rnd(seed+j+40)**1.4}));
+ return t=>list.reduce((m,d)=>{let q=Math.abs(t-d.at)/d.w;return q<1?Math.max(m,d.h*(q<.5?1-.5*q*q*q*2.4:.85*Math.pow(1-ease((q-.5)*2),1.1))):m},0)
+}
+function glazeShape(r,only){
+ let p=new Path2D;
+ const puddle=(cx,cy,rx,ry,run,wob=.02,seed=1)=>{for(let i=0;i<360;i++){let a=i*tau/360,b=1+wob*(hills(Math.cos(a)*2.4+seed,Math.sin(a)*2.4+5)-.5)*2;p[i?'lineTo':'moveTo'](cx+rx*b*Math.cos(a),cy+ry*b*Math.sin(a)+(run&&i<180?run(1-i/180)*Math.min(1,3*Math.sin(a)):0))}p.closePath()};
+ if(r===0)puddle(379,224,184,132,runs(8,4,34,3),.025);
+ else if(r===1)puddle(378,204,192,119,runs(11,12,78,8),.012);
+ else if(r===2){puddle(379,264,186,166,runs(9,2,30,5),.03);puddle(380,277,62,47,null,.09,4)}
+ else if(r===3)puddle(379,275,172,166,runs(8,2,22,9),.045);
+ else if(r===4){let run=runs(8,8,72,2),q=j=>4*(hills(j*.21,3)-.5);for(let j=0;j<=60;j++)p.lineTo(198+j*6.05,104+q(j));for(let j=0;j<=38;j++)p.lineTo(562+q(j+70),108+j*6);for(let j=0;j<=200;j++)p.lineTo(562-j*1.82,336+run(1-j/200)*Math.min(1,j/8,(200-j)/8));for(let j=38;j>=0;j--)p.lineTo(197+q(j+120),108+j*6);p.closePath()}
+ else if(r===5)puddle(380,259,159,128,null,.006);
+ else if(r===6){let [x,y,R]=pops[only],k=only,run=runs(6,2,R*.42,k*9+2),q=new Path2D;for(let i=0;i<=100;i++){let a=Math.PI*(1+i/100);q.lineTo(x+(R+2)*Math.cos(a),y+(R+2)*Math.sin(a))}for(let i=0;i<=100;i++){let a=i*Math.PI/100;q.lineTo(x+(R+2)*Math.cos(a),y+R*.36*Math.sin(a)+run(1-i/100)*Math.min(1,2.4*Math.sin(a)))}q.closePath();return q}
+ else{let run=runs(8,6,58,6);p.moveTo(200,0);p.lineTo(568,0);for(let x=568;x>=200;x-=2){let u=(x-384)/184;p.lineTo(x,190-34*u*u+run((x-200)/368))}p.closePath()}
+ return p
+}
+// Works out every dot of the glaze: rounded edges, wet shine, and the shadow under its lip.
+let dents=null;
+function fillGlaze(r){
+ if(r!==6){draw(glazeShape(r),'#000');return}
+ // The middle ball is in front, so the glaze of the other two stops behind it.
+ draw(glazeShape(6,0),'#000');draw(glazeShape(6,1),'#000');let [x,y,R]=pops[2];
+ c.save();c.globalCompositeOperation='destination-out';oval(x,y,R+1,R+1,'#000');c.restore();draw(glazeShape(6,2),'#000')
+}
+function glazePicture(r,ix,f){
+ return cached('glaze'+[r,ix,f],()=>{
+  const X0=150,Y0=16,W=468,H=462,n=W*H,small=()=>layer(W,H),paintOn=(a,f)=>{let was=c;c=a.getContext('2d',{willReadFrequently:true});c.save();c.translate(-X0,-Y0);f();c.restore();let d=c.getImageData(0,0,W,H).data;c=was;return d};
+  let A=new Float32Array(n),L=new Float32Array(n);
+  let m=paintOn(small(),()=>fillGlaze(r)),k=paintOn(small(),()=>box(X0,Y0,W,H,0,ix===8?linear(190,110,570,400,...rainbow):ix===9?radial(330,180,280,'#c28af0','#7a55cc','#4a3a9a','#2c2a78'):glazes[ix]));
+  let u=paintOn(small(),()=>r===7?place(scoop(f),384,178,318):r===6?makeBalls(f):place(dough(r,f),384,287,430));
+  // Slow waves in the glaze, the same every time.
+  if(!dents){dents=new Float32Array(n);for(let i=0;i<n;i++){let x=i%W,y=(i-x)/W;dents[i]=hills(x/48,y/36)*4.4+hills(x/21+7,y/17)*.8}}
+  for(let i=0;i<n;i++){A[i]=m[i*4+3]/255;L[i]=(.3*u[i*4]+.59*u[i*4+1]+.11*u[i*4+2])/255}
+  let B=soften(A,W,H,3),bump=[7,3,4,17,9,0,0,17][r],low=L,wide=L;if(bump){low=soften(L.slice(),W,H,r===7?2:5);wide=soften(L,W,H,r===7?11:18,1)}
+  // The treat's own bumps show through: a little on a cake, a lot on ice cream.
+  let h=new Float32Array(n);
+  for(let i=0;i<n;i++){let e=clamp((B[i]-.45)/.55);h[i]=8.5*Math.sqrt(1-(1-e)*(1-e))+1.5*Math.sin(Math.PI*e)+(low[i]-wide[i])*bump+dents[i]}
+  let tint=small(),dark=small(),im=new ImageData(W,H),d=im.data,dim=new ImageData(W,H),z=dim.data;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   let i=y*W+x,j=i*4,s=x>4&&y>7?B[i-7*W-4]:0;
+   if(s>.02){z[j]=52;z[j+1]=18;z[j+2]=6;z[j+3]=120*s}
+   if(B[i]<.02)continue;
+   let q=surface(x+X0,y+Y0,r)||level,nx=q[0]-(h[i+1]-h[i-1])*.5,ny=q[1]-(h[i+W]-h[i-W])*.5,nz=q[2]+.12,l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
+   let t=Math.max(0,nx*sun[0]+ny*sun[1]+nz*sun[2])*(r===7?.62+.75*(low[i]-.28):1),sh=Math.max(0,nx*shine[0]+ny*shine[1]+nz*shine[2]);
+   let spec=.85*Math.pow(sh,95)+.17*Math.pow(sh,16)+.14*Math.pow(Math.max(0,nx*.62+ny*.3+nz*.35)/.78,10),lum=.56+.54*t;
+   for(let b=0;b<3;b++){
+    // Shade goes warm and deep instead of grey.
+    let v=k[j+b]/255,q=lum<1?v*Math.pow(lum,[.55,.98,1.1][b]):v+(1-v)*(lum-1)*1.6;
+    d[j+b]=255*Math.min(1,q+(1-q)*spec)
+   }
+   d[j+3]=255
+  }
+  tint.getContext('2d').putImageData(im,0,0);dark.getContext('2d').putImageData(dim,0,0);
+  let out=layer(),edge=small(),rim=new ImageData(W,H);
+  // Glaze is a liquid, so its corners round off by themselves.
+  for(let i=0;i<n;i++)rim.data[i*4+3]=255*clamp((B[i]-.5)*4.6+.5);edge.getContext('2d').putImageData(rim,0,0);
+  on(out,()=>{
+   c.imageSmoothingQuality='high';c.drawImage(tint,X0,Y0,W,H);
+   if(ix===9)for(let j=0;j<120;j++){let x=180+rnd(j)*410,y=50+rnd(j+99)*400,z=.7+1.7*rnd(j+7)**3;j%9?oval(x,y,z,z,'#ffffffd0'):star(x,y,4.5,'#fff3a8',j)}
+   c.globalCompositeOperation='destination-in';c.drawImage(edge,X0,Y0,W,H);
+   c.globalCompositeOperation='destination-over';c.drawImage(dark,X0,Y0,W,H)
+  });
+  return out
+ })
+}
+function glaze(ix){
+ let f=S.flavor??0,lay=(img,x,y,k,flip=1)=>{c.save();c.globalCompositeOperation='source-atop';c.translate(x,y);c.scale(k*flip,k);c.drawImage(img,-384,-287,768,555);c.restore()};
+ if(S.r!==8){lay(glazePicture(S.r,ix,f),384,287,1);return}
+ let img=glazePicture(1,ix,f);lay(img,384,338,.865);
+ // The top tier is its own cake, so its glaze must not land on the one below.
+ let tier=cached('tier'+[ix,f],()=>{let a=layer();on(a,()=>{place(dough(1,f),...topTier);c.globalCompositeOperation='source-atop';c.translate(384,179);c.scale(-.558,.558);c.drawImage(img,-384,-287,768,555)});return a});
+ shadow(396,262,140,30,.4);c.drawImage(tier,0,0,768,555)
+}
+// What a decoration is pressed into, and its color.
+const creams=['#f4e6c6','#f98db6','#6e3b28','#83dfbd','#b492e2','#f7c3dc'];
+const bottomOf=q=>q.y+q.w*.24;
+const sizeOf=({tool:t,choice:i,size:z})=>t===6?44:(t===1?[64,114,228]:[53,88,143])[z]*(t===4&&i===2?.68:1);
+const restsOn=(a,b)=>b.t!==6&&Math.abs(a.x-b.x)<b.w*(.38-.3*clamp((b.y-bottomOf(a))/b.w/.66))&&bottomOf(a)<b.y+b.w*.06&&bottomOf(a)>b.y-b.w*.66;
+// Things further back are drawn first, unless they sit on top of something.
+function arranged(history){
+ let list=[];
+ for(let o of history){
+  if(!o.pts)continue;
+  if(o.tool===2){list.push({o,t:2});continue}
+  if(o.tool===3){for(let p of o.pts)list.push({o,t:3,p});continue}
+  for(let p of o.pts){
+   let q={o,p,t:o.tool,x:p[0],y:p[1],w:sizeOf(o)},at=list.length,after=-1;
+   for(let j=list.length-1;j>=0;j--){let b=list[j];if(b.w&&restsOn(q,b)){after=j;q.on=b;break}}
+   for(let j=list.length-1;j>after;j--){let b=list[j];if(b.w&&bottomOf(b)>bottomOf(q)&&Math.abs(b.x-q.x)<(b.w+q.w)*.5)at=j}
+   list.splice(at,0,q)
+  }
+ }
+ return list
+}
+// How deep each one goes, as a part of its height.
+const depths={1:[.09,.09,.09,.09,.09,.09],4:[.13,.12,.16,.17,.12,.16],5:[.1,.15,.17,.15,.13,.17,.12,.2]};
+let pieces=new Map;
+// One decoration, turned, lit, tinted by what it stands in, and cut off where it goes in.
+function madePiece(t,i,w,rot,lean,light,col){
+ let key=[t,i,w,rot,lean,light,col].join();if(pieces.has(key))return pieces.get(key);
+ if(pieces.size>260)pieces.clear();
+ let M=w*1.8,img=layer(Math.ceil(M*2),Math.ceil(M*2)),m=layer(90,90),g=m.getContext('2d',{willReadFrequently:true});
+ on(img,()=>group(M/2,M/2,1,lean,()=>piece(t,i,0,0,w,rot)));
+ g.drawImage(img,0,0,90,90);let d=g.getImageData(0,0,90,90).data,row=y=>{let a=90,b=-1;for(let x=0;x<90;x++)if(d[(y*90+x)*4+3]>110){a=Math.min(a,x);b=x}return b-a>1?[a,b+1]:null};
+ let top=0,end=89;while(top<89&&!row(top))top++;while(end>top&&!row(end))end--;
+ let cut=Math.round(end-depths[t][i]*(end-top)),[a,b]=row(cut)||[40,50],s=M/90,hw=(b-a)/2*s,mid=(a+b)/2*s,cy=(cut+.5)*s,ry=Math.min(hw*.34,(end-cut+1)*s*(t===1?.8:1));
+ on(img,()=>{
+  c.globalCompositeOperation='source-atop';let all=v=>{c.fillStyle=v;c.fillRect(0,0,M,M)},T=top*s;
+  if(light<.8)all('rgba(96,34,20,'+(.8-light)*.4+')');
+  all(linear(M*.3,0,M*.86,M*.2,'rgba(50,16,20,0)','rgba(50,16,20,0)','rgba(50,16,20,.26)'));
+  let glow=rgb(col).join();all(linear(0,T,0,cy+ry,'rgba('+glow+',0)','rgba('+glow+',0)','rgba('+glow+',.42)'));
+  all(linear(0,cy-w*.2,0,cy+ry,'rgba(48,14,8,0)','rgba(48,14,8,.42)'));
+  c.globalCompositeOperation='destination-out';
+  let p=new Path2D;p.moveTo(-9,cy);p.lineTo(mid-hw,cy);p.ellipse(mid,cy,hw,ry,0,Math.PI,0,true);p.lineTo(M+9,cy);p.lineTo(M+9,M+9);p.lineTo(-9,M+9);p.closePath();draw(p,'#000')
+ },false);
+ // A tiny copy, all one color, drawn big again makes a soft shadow.
+ let dark=layer(30,30),e=dark.getContext('2d');e.drawImage(img,0,0,30,30);e.globalCompositeOperation='source-in';e.fillStyle='#341006';e.fillRect(0,0,30,30);
+ let made={img,dark,M,hw,ry,x:mid-M/2,y:cy-M/2};pieces.set(key,made);return made
+}
+function setPiece(q){
+ let {t,x,y,w,on:under}=q,i=q.o.choice,rot=q.p[2]||0,n=surface(x,y+w*.2),g=currentGlaze(),soft=!!under&&under.t===1||!under&&!!n&&g>=0;
+ let col=under?under.t===1?creams[under.o.choice]:'#c9705e':!n?'#efe6d2':g>=0?glazes[g]:mixed(ramps[S.flavor??0][1],ramps[S.flavor??0][0],.25);
+ if(under)n=[clamp((x-under.x)/under.w*1.6,-.8,.8),-.4,.8];
+ // Stands out from a round treat the way a pin stands in a ball.
+ let lean=n?Math.round(Math.atan2(.4*n[0],.8-.3*n[1])*12)/12:0,light=n?Math.round(clamp(lit(n)*1.05,.45)*8)/8:.9;
+ let a=madePiece(t,i,w,rot,lean,light,col),X=x+Math.sin(lean)*w*.36,Y=y-w*.12+(1-Math.cos(lean))*w*.36,bx=X+a.x,by=Y+a.y;
+ c.save();if(n)c.globalCompositeOperation='source-atop';
+ c.save();c.translate(bx,by);c.transform(1,0,-.46,t===1?-.12:-.24,0,0);c.globalAlpha=under?.26:t===1?.3:.4;c.drawImage(a.dark,-a.M/2-a.x,-a.M/2-a.y,a.M,a.M);c.restore();
+ shadow(bx+w*.03,by+a.ry*.5,a.hw*1.35+w*.05,a.ry*1.5+w*.07,.62);if(t===1)shadow(bx+w*.02,by+a.ry*.2,a.hw*1.22,a.ry*1.9,.75);
+ c.restore();
+ c.drawImage(a.img,X-a.M/2,Y-a.M/2,a.M,a.M);
+ let l=Math.max(1.4,w*.028);
+ if(t!==1&&soft){
+  // Frosting swells up a little around it.
+  let ring=(o,k,z)=>{let p=new Path2D;p.ellipse(bx,by+o,a.hw+l*.5,a.ry+l*.4,0,.14*Math.PI,.86*Math.PI);draw(p,null,k,z)};
+  c.save();if(n)c.globalCompositeOperation='source-atop';ring(0,'#34100650',l*1.1);ring(l*1.7,'#ffffff4d',l*.9);ring(l*2.5,'#34100626',l*.8);c.restore()
+ }
+}
+const rgbHex=v=>v[0]==='#'?v:'#'+rgb(v).map(n=>Math.round(n).toString(16).padStart(2,'0')).join('');
+// Icing from a star tip: one rounded rope with ridges, lying on the treat.
+function pipe({choice:i,size:z,pts}){
+ let w=[9,20,36][z],col=colors[i],p=new Path2D,[ax,ay]=pts[0];p.moveTo(ax,ay);
+ for(let j=1;j<pts.length;j++){let [u,v]=pts[j-1],[x,y]=pts[j];p.quadraticCurveTo(u,v,(u+x)/2,(v+y)/2)}
+ let [ex,ey]=pts[pts.length-1];p.lineTo(ex+.1,ey);
+ let go=(dx,dy,k,s,al=1,dash=[],cap='round',off=0)=>{c.save();c.lineCap=cap;c.globalAlpha*=al;c.setLineDash(dash.map(d=>d*w));c.lineDashOffset=off*w;c.translate(dx*w,dy*w);draw(p,null,k,s*w);c.restore()};
+ go(.26,.4,'#341006',1.06,.12);go(.18,.28,'#341006',1,.2);go(.08,.13,'#341006',1.02,.34);
+ go(0,0,shade(col,-.3),1);go(-.03,-.05,shade(col,-.08),.84);
+ go(-.02,-.03,shade(col,-.34),.84,.3,[.1,.34],'butt');
+ go(-.09,-.12,shade(col,.22),.46,.75);go(-.08,-.1,shade(col,-.16),.5,.3,[.08,.36],'butt',.05);
+ go(-.17,-.23,shade(col,.78),.13,.85,[.14,.3],'round',.1)
 }
 function icing(ix,r,x,y,w,h,k=1){
  let col=glazes[ix];
@@ -841,25 +1238,39 @@ function icing(ix,r,x,y,w,h,k=1){
   draw('M122 52Q142 36 149 11',null,'#fff5',5)
  })
 }
-function sprinkles(x,y,i){
+function sprinkles(x,y,i,real){
  for(let j=0;j<9;j++){
-  let a=j*7.4+x*.19+y*.221,dist=Math.sqrt(j)*14;
-  group(x+dist*Math.cos(a),y+dist*.72*Math.sin(a),1,a*6.8,()=>{
-   let col=i===1?'#fbd368':i===2?'#65332a':i===3?'#fff7db':colors[(j+Math.floor(x))%8];
-   if(i===5)star(0,0,8,['#ffd23e','#ff8fb0','#7fd6ff'][j%3]);
-   else if(i===4)heart(0,0,9,j%2?'#fa4d6b':'#ffe8ee');
-   else if(i===0)box(-9,-3,18,7,3,linear(0,-3,0,4,shade(col,.65),col,shade(col,-.23)),'#96392240',1)
-   else oval(0,0,5.7,5.7,radial(-1,-2,8,'#fff',col,shade(col,-.34)))
-  })
+  let a=j*7.4+x*.19+y*.221,dist=Math.sqrt(j)*14,X=x+dist*Math.cos(a),Y=y+dist*.72*Math.sin(a),n=real?surface(X,Y)||level:[0,0,1],turn=Math.atan2(n[1],n[0]),flat=Math.max(.5,n[2]),dim=real?Math.min(.24,clamp(.82-lit(n))*.7):0;
+  let col=i===1?'#f2b53c':i===2?'#5a2a20':i===3?'#fff7e6':colors[(j+Math.floor(Math.abs(x)))%8],k=real?.88+.28*rnd(j+Math.round(x)):1;
+  // Each one lies flat on the treat, so it is seen narrower where the treat curves away.
+  const lay=(dx,dy,f)=>{c.save();c.translate(X+dx,Y+dy);c.rotate(turn);c.scale(flat,1);c.rotate(-turn);c.rotate(a*6.8);c.scale(k,k);f();c.restore()};
+  const shape=(f,e,l)=>i===5?star(0,0,8,f):i===4?heart(0,0,9,f):i===0?box(-9,-3.2,18,6.4,3.2,f,e,l):i===2?draw('M-7 0A7 7 0 0 0 7 0Q6 -3 0 -9Q-6 -3 -7 0Z',f):oval(0,0,5.7,5.7,f);
+  if(real){c.save();c.globalAlpha*=.2;lay(3,4.6,()=>shape('#341006'));c.globalAlpha*=1.9;lay(1.1,1.9,()=>shape('#341006'));c.restore()}
+  if(i===5||i===4)col=i===5?['#ffc726','#ff7fa6','#62c8f8'][j%3]:j%2?'#f23c5d':'#ffd9e2';
+  if(dim)col=rgbHex(shade(col,-dim));
+  if(i===5||i===4){lay(.5,1.1,()=>shape(shade(col,-.3)));lay(0,0,()=>{shape(col);oval(-2.4,-2.6,2.4,1.2,'#ffffffa0',null,0,-.6)})}
+  else if(i===0){lay(0,0,()=>{shape(col,shade(col,-.34),1);let l=new Path2D;l.moveTo(-6,0);l.lineTo(6,0)});c.save();c.lineCap='round';let u=Math.cos(turn-0),b=a*6.8,ux=Math.cos(b)*5.4*k,uy=Math.sin(b)*5.4*k,p=new Path2D;p.moveTo(X-ux*flat-.7,Y-uy-1);p.lineTo(X+ux*flat-.7,Y+uy-1);draw(p,null,shade(col,.62),1.7);c.restore()}
+  else if(i===2){lay(0,0,()=>shape(radial(-2,-3,11,'#96604a',col,'#33140d')));oval(X-1.6,Y-2,1.5,1.1,'#ffffff80')}
+  else{oval(X,Y,5.7*k,5.7*k,i===1?radial(X-2,Y-2.4,8.6*k,'#fffbe0','#ffd76a','#c57f12','#f3c25a'):radial(X-2,Y-2.4,8.6*k,'#ffffff',col,'#c9b2a0','#efe0d2'));oval(X-1.9,Y-2.3,1.5,1.2,'#fff')}
  }
 }
-function candle(x,y,col){
+function candle(x,y,col,real){
  group(x,y,1,0,()=>{
-  box(-10,-101,20,108,7,linear(-10,0,10,0,shade(col,-.16),shade(col,.5),col,shade(col,-.23)))
-  for(let j=0;j<5;j++)draw('M-9 '+(-78+j*18)+'l18 -13',null,'#fff9',6);
-  draw('M0 -99v-11',null,'#523932',3);
-  oval(0,-123,35,35,radial(0,-123,35,'#ffef8a99','#ffad4100'))
-  draw('M0 -105C-23 -112 0 -133 0 -149C1 -136 26 -111 0 -105',linear(0,-145,0,-105,'#ff6039','#ffd034','#fff'))
+  if(real){
+   // The flame lights the frosting around it, and the candle stands in a small dent.
+   c.save();c.globalCompositeOperation='source-atop';group(0,0,95,0,()=>oval(0,0,1,1,radial(0,0,1,'#ffdc8a5c','#ffc46a24','#ffb74a00')),44);
+   c.save();c.transform(1,0,-.4,-.22,0,0);box(-9,-96,18,96,8,'#34100640');c.restore();shadow(2,3,19,9,.7);c.restore()
+  }
+  let p=new Path2D('M-10 -94Q-10 -100 0 -100T10 -94V0A10 4 0 0 1 -10 0Z');
+  draw(p,linear(-10,0,10,0,shade(col,-.12),shade(col,.55),col,shade(col,-.36)));
+  c.save();c.clip(p);for(let j=0;j<7;j++)draw('M-11 '+(-84+j*18)+'Q0 '+(-82+j*18)+' 11 '+(-98+j*18),null,linear(-10,0,10,0,'#ffffffa0','#fffffff0','#ffffff60'),6);
+  draw('M-10 -30V0A10 4 0 0 0 10 0V-30Z',linear(0,-30,0,4,'#34100600','#34100655'));c.restore();
+  oval(0,-97,8.5,3,shade(col,.45));draw('M-7 -97Q-8 -80 -5 -79Q-3 -80 -4 -96Z',shade(col,.6));
+  draw('M0 -97Q1 -103 0 -110',null,'#3d2a24',2.6);
+  oval(0,-124,38,40,radial(0,-122,39,'#ffeb9a88','#ffc04a33','#ffad4100'));
+  draw('M0 -104C-15 -108 -9 -126 0 -148C9 -126 15 -108 0 -104',radial(0,-112,34,'#fffef0','#ffe978','#ffb02e','#ff7a2a'));
+  oval(0,-107,4,4.5,'#7fb2ff70');
+  if(real)draw('M-11 1A11 4.500 0 0 0 11 1',null,'#ffffff90',2)
  })
 }
 const treats=['#ff5f7e','#ffb22e','#5fcf6b','#4fb8f5','#b07af0'];
@@ -896,20 +1307,11 @@ function piece(t,i,x,y,w,rot){
 }
 // Positions are rounded as they are made, so a saved treat looks exactly the same when it is opened again.
 const tidy=p=>p.map(v=>Math.round(v*100)/100);
-function applyPoint(a,p,prev){
- let {tool:t,choice:i,size:z}=a,[x,y,rot]=p;
- if(t===2){
-  let d=new Path2D;d.moveTo(prev?prev[0]:x+.1,prev?prev[1]:y);d.lineTo(x,y);
-  let w=[9,20,36][z],col=colors[i];
-  for(let [off,k,v] of [[.09,1,-.24],[0,.92,0],[-.15,.5,.25],[-.23,.17,.58]]){
-   c.save();c.translate(-off*w*-.3,off*w);draw(d,null,shade(col,v),w*k);c.restore()
-  }
- }else if(t===3)sprinkles(x,y,i);
- else if(t===6)candle(x,y,colors[i]);
- else{
-  let w=(t===1?[64,114,228]:[53,88,143])[z]*(t===4&&i===2?.68:1);
-  shadow(x,y+w*.28,w*.59,w*.25,.46);
-  piece(t,i,x,y-w*.12,w,rot)
+// Everything on the treat, back to front.
+function decorated(history){
+ for(let q of arranged(history)){
+  if(q.t===2)pipe(q.o);else if(q.t===3)sprinkles(q.p[0],q.p[1],q.o.choice,true);
+  else if(q.t===6)candle(q.x,q.y,colors[q.o.choice],true);else setPiece(q)
  }
 }
 function rebuild(){
@@ -917,13 +1319,14 @@ function rebuild(){
   c.drawImage(base,0,0,768,555);
   let a=S.history.filter(o=>o.tool===0).pop();
   if(a&&a.choice!==-1)glaze(a.choice)
-  for(let o of S.history)if(o.pts)o.pts.forEach((p,i)=>applyPoint(o,p,o.pts[i-1]))
+  decorated(S.history)
  })
 }
 function dessert(){
  plate(S.plate);c.drawImage(cake,0,0,768,555);
- if(active?.held){let a=heldNow();c.save();c.globalAlpha=overBin()?.45:1;a.pts.forEach((p,i)=>applyPoint(a,p,a.pts[i-1]));c.restore()}
- if(stage==='eat')for(let b of S.bites)for(let j=0;j<6;j++)oval(b[0]+Math.cos(j*31)*71,b[1]+Math.sin(j*31)*65,3+j%3,3,'#c67839')
+ if(active?.held){let a=heldNow();c.save();c.globalAlpha=overBin()?.45:1;decorated([a]);c.restore()}
+ let warm=stage==='decorate'?1-(performance.now()-S.hot)/7000:0;if(warm>0)steam(384,250,performance.now(),.8*warm,5,300);
+ if(stage==='eat')for(let b of S.bites)for(let j=0;j<6;j++)oval(b[0]+Math.cos(j*31)*71,b[1]+Math.sin(j*31)*65,3+j%3,3,ramps[S.flavor??0][1])
 }
 function paint(now=performance.now()){
  on(canvas,()=>{
@@ -1025,7 +1428,7 @@ function picture(k,i){
   else on(b,()=>{
    if(k===0)icing(i,1,44,36,191,133,.2);
    else if(k===1||k===4||k===5)piece(k,i,44,45,74,.1);
-   else if(k===2){let q=[];for(let j=0;j<=40;j++)q.push([12+j*1.6,46+22*Math.sin(j*.42)]);q.forEach((p,j)=>applyPoint({tool:2,choice:i,size:0},p,q[j-1]))}
+   else if(k===2){let q=[];for(let j=0;j<=40;j++)q.push([12+j*1.6,46+22*Math.sin(j*.42)]);pipe({choice:i,size:0,pts:q})}
    else if(k===3)group(44,45,1.2,0,()=>sprinkles(0,0,i));
    else if(k===6)group(44,79,.56,0,()=>candle(0,0,colors[i]));
    else group(0,8,.1145,0,()=>plate(i))
@@ -1035,13 +1438,19 @@ function picture(k,i){
 }
 function treatPicture(r){
  if(r<6)return thumb(0,r);
+ let a=layer(416,416),show=()=>a.getContext('2d').drawImage(treatDrawing(r),0,0);
+ // These take a moment to draw, so the menu opens first and they follow one by one.
+ if(pictures['treat'+r]||stage!=='home')show();else setTimeout(()=>{if(stage==='home')show()},30+(r-6)*60);
+ return a
+}
+function treatDrawing(r){
  let key='treat'+r;
  if(!pictures[key]){
   let was=S,b=pictures[key]=layer(416,416),A=(tool,choice,size,...pts)=>({tool,choice,size,pts});
   S={r,flavor:r===7?2:0,plate:1,history:r===6?[{tool:0,choice:1},A(3,0,1,[360,170],[410,200],[225,220],[540,225])]:r===7?[{tool:0,choice:2},A(3,0,1,[370,150],[410,190]),A(4,1,1,[384,70,0])]:[{tool:0,choice:1},A(1,0,0,...[-1,-.6,-.2,.2,.6,1].map(v=>[384+150*Math.sin(v*1.25),236+92*Math.cos(v*1.25),0])),A(4,0,1,[384,118,0]),A(1,0,0,[325,130,0],[443,130,0])]};
-  makeBase();rebuild();b.getContext('2d').drawImage(cake,[268,300,248][r-6],[30,0,0][r-6],[1000,1040,1040][r-6],[1000,1040,1040][r-6],0,0,416,416);S=was
+  makeBase();rebuild();b.getContext('2d').drawImage(cake,[268,300,248][r-6],[30,0,0][r-6],[1000,1040,1040][r-6],[1000,1040,1040][r-6],0,0,416,416);S=was;if(S.r!=null&&S.flavor!=null)makeBase()
  }
- let a=layer(416,416);a.getContext('2d').drawImage(pictures[key],0,0);return a
+ return pictures[key]
 }
 // Everything needed to carry on after the app is closed.
 function save(){
@@ -1142,6 +1551,28 @@ function tone(hz,d=.14,delay=0,end=hz*1.06){
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.095,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.01)
 }
+// Kitchen sounds are made from hiss: a short burst of it, shaped by a filter that can slide.
+let hiss=null;
+function noise(d,f,{to=f,q=1,g=.12,at=0,type='bandpass',soft=.01}={}){
+ if(!sound||!ac)return;
+ if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let b=hiss.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
+ let o=ac.createBufferSource(),w=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime+at;
+ o.buffer=hiss;o.loop=true;w.type=type;w.Q.value=q;w.frequency.setValueAtTime(f,t);w.frequency.exponentialRampToValueAtTime(to,t+d);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+Math.min(soft,d/2));v.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(w);w.connect(v);v.connect(ac.destination);o.start(t,Math.random()*.8);o.stop(t+d+.02)
+}
+function munch(){for(let j=0;j<4;j++)noise(.05+Math.random()*.04,900+Math.random()*1500,{q:1.6,g:.3-.05*j,at:j*.055+Math.random()*.02,soft:.004});tone(150,.09,0,70)}
+const crack=(g=.3)=>{for(let j=0;j<3;j++)noise(.03,2600+j*700,{q:2,g,at:j*.022,soft:.002})};
+const clunk=()=>{noise(.09,190,{q:.8,g:.5,type:'lowpass',soft:.003});tone(130,.12,0,62)};
+const glug=(k=0,at=0)=>tone(210+k*190+Math.random()*50,.1,at,330+k*260);
+// What each ingredient sounds like on its way into the bowl.
+function dropSound(i){
+ if(i===0)noise(.62,900,{to:600,q:.6,g:.1,at:.3,soft:.12});
+ else if(i===1)noise(.62,5200,{to:4300,q:1.1,g:.09,at:.3,soft:.1});
+ else if(i===4){noise(.6,700,{to:1100,q:1.2,g:.05,at:.33,soft:.1});for(let j=0;j<6;j++)glug(j/6,.36+j*.1)}
+ else if(i===16)for(let j=0;j<4;j++)tone(1900+Math.random()*900,.07,.36+j*.06,1500);
+ else{noise(.1,240,{type:'lowpass',g:.4,at:.38,soft:.004});tone(170,.1,.38,85)}
+}
 function cheer(){[523,659,784,1047].forEach((v,i)=>tone(v,.36,i*.105,v))}
 function confetti(){
  for(let j=0;j<54;j++){
@@ -1217,7 +1648,7 @@ function fit(){
  canvas.style.width=w+'px';canvas.style.height=w*555/768+'px';if(!point.hidden)movePoint()
 }
 new ResizeObserver(fit).observe($('scene'));
-const fresh=(r,ordered)=>({r,ordered,added:[],drops:[],egg:null,tapped:0,shell:-1e4,stir:0,flavor:null,tip:null,fill:0,lean:0,bake:0,step:'open',door:0,doorTo:0,slide:0,slideTo:0,mitts:0,mittsTo:0,reach:0,reachTo:0,nope:-1e4,tool:[0,7].includes(r)?1:0,sel:[-1,1,1,0,0,0,0,1],sizes:[0,1,1,1,1,1,0,0],history:[],undo:[],redo:[],plate:1,bites:[],paid:false,move:false});
+const fresh=(r,ordered)=>({r,ordered,added:[],drops:[],egg:null,tapped:0,shell:-1e4,stir:0,flavor:null,tip:null,fill:0,lean:0,bake:0,step:'open',door:0,doorTo:0,slide:0,slideTo:0,mitts:0,mittsTo:0,reach:0,reachTo:0,nope:-1e4,tool:[0,7].includes(r)?1:0,sel:[-1,1,1,0,0,0,0,1],sizes:[0,1,1,1,1,1,0,0],history:[],undo:[],redo:[],plate:1,bites:[],paid:false,move:false,hot:-1e5});
 function start(r,ordered=false){
  S=fresh(r,ordered);if(r===7)S.sizes=[0,0,1,1,0,0,0,0];if(r===6)S.sizes=[0,0,0,1,0,0,0,0];
  go('mix')
@@ -1248,7 +1679,7 @@ function go(next){
   let r=row(tray);button(r,'Bring it back',()=>{S.bites=[];rebuild();go('finish')},'pill','undo');button(r,'Bake again',()=>go('home'),'pill hot','home')
  }
  fit();paint();
- if(S.drops.length&&idx===0||stage==='bake'||stage==='serve')loop()
+ if(S.drops.length&&idx===0||stage==='bake'||stage==='serve'||stage==='decorate'&&performance.now()-S.hot<7000)loop()
 }
 function meter(){row(row(tray,'meter'),'fill').id='progress'}
 function progress(v){if($('progress'))$('progress').style.width=100*v+'%'}
@@ -1261,6 +1692,7 @@ function loop(now=performance.now()){
   let moving=S.door!==S.doorTo||S.slide!==S.slideTo||S.mitts!==S.mittsTo||S.reach!==S.reachTo;
   again=moving||S.step==='bake'||!!S.then||S.bake===1&&S.door>0||now-S.nope<520;
   if(S.step==='bake'&&!moving){
+   if(now-(S.fizzed||0)>110){S.fizzed=now;S.r===7?noise(.3,420,{to:520,q:3,g:.03,soft:.14}):Math.random()<.3+.5*S.bake&&noise(.03+Math.random()*.04,2500+Math.random()*3500,{q:3,g:.035,soft:.004})}
    S.bake=clamp(S.bake+dt/6000);progress(S.bake);
    if(S.bake===1){tone(990,.95,0,990);tone(1320,.7,.18,1320);ovenStep('mitts')}
   }else if(!moving&&S.then){let f=S.then;S.then=null;f();if(stage!=='bake')return}
@@ -1270,11 +1702,13 @@ function loop(now=performance.now()){
   // The bowl tips while it is held and settles back, with no batter falling, when it is let go.
   let ease=1-Math.exp(-clamp(now-S.leanAt,0,50)/90);S.leanAt=now;S.lean+=((active?1:0)-S.lean)*ease;
   if(active){
+   if(now-(S.glugged||0)>120&&S.lean>.5){S.glugged=now;glug(S.fill);noise(.16,500+500*S.fill,{q:1,g:.05,soft:.05})}
    S.fill=clamp(S.initialFill+(now-S.tilt)/2050);progress(S.fill);
    if(S.fill>=1){cheer();go('bake');return}
   }
   again=!!active||S.lean>.01
- }else again=(S.drops.length>0||now-S.tapped<300||now-S.shell<700)&&['mix','flavor','stir'].includes(stage);
+ }else if(stage==='decorate')again=now-S.hot<7000;
+ else again=(S.drops.length>0||now-S.tapped<300||now-S.shell<700)&&['mix','flavor','stir'].includes(stage);
  paint(now);if(again)frame=requestAnimationFrame(loop)
 }
 // Baking is a chain of small jobs: open, slide in, wait, mitts on, open, take out.
@@ -1284,22 +1718,23 @@ function ovenStep(step){
  let [text,x,y]={open:['Tap the door to open the '+it,384,140],in:['Slide it in!',384,360],bake:[ice?'Brrr! Watch it freeze!':'Watch it rise!'],mitts:[ice?'Ready! It’s cold. Put on your mittens!':'Ready! It’s hot. Put on your oven mitts!',94,402],open2:['Now open the door',384,140],out:['Take it out!',384,ice?150:190]}[step];
  hint.textContent=text;pointAt(x,y);if(step==='bake'){meter();progress(S.bake)}fit();if(ready)saveSoon()
 }
+const creak=()=>{clunk();noise(.35,500,{to:900,q:5,g:.05,at:.06,soft:.1})};
 function ovenTap(x,y){
  if(S.then||S.door!==S.doorTo||S.slide!==S.slideTo||S.mitts!==S.mittsTo)return;
  let to=(f,then)=>{f();pointAt();S.then=then;tone(392,.16,0,523)};
- if(S.step==='open')to(()=>S.doorTo=1,()=>ovenStep('in'));
- else if(S.step==='in')to(()=>S.slideTo=1,()=>{S.doorTo=0;S.then=()=>{tone(262,.1,0,180);ovenStep('bake')}});
+ if(S.step==='open')to(()=>{S.doorTo=1;creak()},()=>ovenStep('in'));
+ else if(S.step==='in')to(()=>{S.slideTo=1;noise(.4,1700,{to:900,q:2,g:.07,soft:.1})},()=>{S.doorTo=0;S.then=()=>{clunk();ovenStep('bake')}});
  else if(S.step==='mitts'){
   if(y>330&&Math.abs(x-384)>150)to(()=>S.mittsTo=1,()=>ovenStep('open2'));
   else{S.nope=performance.now();tone(220,.2,0,180);toast(S.r===7?'Mittens first. It’s cold!':'Mitts first. It’s hot!')}
- }else if(S.step==='open2')to(()=>S.doorTo=1,()=>ovenStep('out'));
- else if(S.step==='out')to(()=>S.reachTo=1,()=>{S.slideTo=0;S.then=()=>{let s=S;S.step='done';cheer();hint.textContent=S.r===7?'Fresh from the freezer!':'Fresh from the oven!';setTimeout(()=>{if(S===s&&stage==='bake')go('decorate')},900)}});
+ }else if(S.step==='open2')to(()=>{S.doorTo=1;creak()},()=>ovenStep('out'));
+ else if(S.step==='out')to(()=>S.reachTo=1,()=>{S.slideTo=0;S.then=()=>{let s=S;S.step='done';cheer();hint.textContent=S.r===7?'Fresh from the freezer!':'Fresh from the oven!';setTimeout(()=>{if(S===s&&stage==='bake'){if(S.r!==7)S.hot=performance.now();go('decorate')}},900)}});
  loop()
 }
 function eggTap(){
- S.egg++;S.tapped=performance.now();tone(620+S.egg*90,.07,0,300);
+ S.egg++;S.tapped=performance.now();crack();
  if(S.egg>2){
-  S.egg=null;S.shell=performance.now();S.added.push(2);pointAt();tone(330,.3,.05,140);hint.textContent='Tap or drag everything into the bowl';
+  S.egg=null;S.shell=performance.now();S.added.push(2);pointAt();crack(.4);noise(.16,420,{to:200,q:1,g:.3,at:.42});hint.textContent='Tap or drag everything into the bowl';
   let s=S;if(S.added.length===recipeNeeds(S.r).length)setTimeout(()=>{if(S===s&&stage==='mix')go('flavor')},750)
  }
  saveSoon();loop()
@@ -1315,7 +1750,7 @@ function ingredients(){
    b.disabled=true;b.classList.add('used');
    if(mixing&&id===2){S.egg=0;S.tapped=performance.now();tone(420,.2,0,640);hint.textContent='Tap the egg to crack it!';pointAt(384,10);saveSoon();loop();return}
    S.drops.push({i:id,t:performance.now()});
-   tone(280+j*70,.26,0,850);
+   dropSound(id);
    if(!mixing){S.flavor=j;makeBase();go('stir');return}
    S.added.push(id);saveSoon();if(S.added.length===choices.length)go('flavor');else loop()
   };
@@ -1470,26 +1905,53 @@ function decorate(x,y,first){
  }
  let p=tidy([x,y,(Math.random()-.5)*(t===1?.14:.56)]);
  if(!prev||t!==2)tone(490+Math.random()*150,.085,0,900)
- a.pts.push(p);if(a.pts.length===1)ticketUI();on(cake,()=>applyPoint(a,p,prev),false);paint()
+ a.pts.push(p);if(a.pts.length===1)ticketUI();
+ if(t===3)on(cake,()=>sprinkles(x,y,a.choice,true),false);
+ else if(t===2){
+  // The line is drawn again from its start, over a copy of the treat without it.
+  if(!prev)on(dry,()=>c.drawImage(cake,0,0,768,555));
+  on(cake,()=>{c.drawImage(dry,0,0,768,555);pipe(a)})
+ }else rebuild();
+ paint()
 }
+// The inside of each treat: sponge full of tiny holes, or smooth ice cream.
+function crumb(f){
+ return cached('crumb'+f+(S.r===7),()=>{
+  let a=layer(),[lo,mid,hi]=ramps[f].map(rgb),ice=S.r===7;
+  let inner=ice?shade(flavors[f],.3):mixed('rgb('+hi+')','rgb('+mid+')',S.r===4||f===1?.75:.3);
+  on(a,()=>{
+   box(0,0,768,555,0,inner);if(ice)return;
+   for(let j=0;j<5200;j++){let x=rnd(j)*768,y=rnd(j+9000)*555,r=.7+2.2*rnd(j+77)**3;oval(x,y,r*1.25,r,mixed(inner,'rgb('+lo+')',.2+.22*rnd(j+5)));oval(x+.6,y+r*.9,r,.7,mixed(inner,'rgb('+hi+')',.7))}
+  });return a
+ })
+}
+const nibble=layer();
 function biteOut(x,y){
+ let hole=(dy,f)=>{oval(x,y+dy,80,80,f);for(let i=0;i<11;i++)oval(x+Math.sin(i*tau/11)*75,y+dy+Math.cos(i*tau/11)*75,26,26,f)};
+ // The far wall of the bite is what you see from the front, so it is kept and shown as crumb.
+ on(nibble,()=>{
+  hole(0,'#000');c.globalCompositeOperation='destination-out';hole(48,'#000');
+  c.globalCompositeOperation='source-in';c.drawImage(cake,0,0,768,555);
+  c.globalCompositeOperation='source-atop';c.drawImage(crumb(S.flavor??0),0,0,768,555);
+  c.fillStyle=linear(0,y-101,0,y+30,'#6b2c0c48','#6b2c0c08','#6b2c0c00','#6b2c0c22');c.fillRect(x-110,y-110,220,220)
+ });
  on(cake,()=>{
-  c.globalCompositeOperation='destination-out';
-  oval(x,y,80,80,'#000');
-  for(let i=0;i<11;i++)oval(x+Math.sin(i*tau/11)*75,y+Math.cos(i*tau/11)*75,26,26,'#000')
+  c.globalCompositeOperation='destination-out';hole(0,'#000');
+  c.globalCompositeOperation='source-over';c.drawImage(nibble,0,0,768,555)
  },false)
 }
 function bite(x,y){
  if(x<70||y<25||x>700||y>535)return;
  let g=cake.getContext('2d');
  if(!g.getImageData(x*2,y*2,1,1).data[3])return;
- tone(195,.11,0,61);tone(270,.09,.09,88);
+
  S.bites.push([x,y]);
+ munch();
  biteOut(x,y);
  let a=layer(64,46),g2=a.getContext('2d');g2.drawImage(cake,0,0,64,46);
  let data=g2.getImageData(0,0,64,46).data,n=0;
  for(let j=3;j<data.length;j+=4)if(data[j]>60)n++;
- if(n<55){
+ if(n<110){
   on(cake,()=>{});hint.textContent='Yum! All gone!';confetti();cheer();
   if(!S.paid){S.paid=true;let won=earn(1);save();toast('You earned a heart!');if(won.length)setTimeout(()=>{if(stage==='eat')present(won)},900)}
  }
@@ -1502,16 +1964,19 @@ canvas.onpointerdown=e=>{
  settle();
  let [x,y]=spot(e);
  active={id:e.pointerId,x,y};canvas.setPointerCapture(e.pointerId);
- if(stage==='stir'){S.stir+=.042;stir(x,y)}
- else if(stage==='pour'){S.initialFill=S.fill;S.tilt=S.leanAt=performance.now();tone(267,.54,0,111);loop()}
+ if(stage==='stir'){if(batter?.s!==S)seedBatter();S.tip=null;stir(x,y,.042)}
+ else if(stage==='pour'){S.initialFill=S.fill;S.tilt=S.leanAt=performance.now();loop()}
  else if(stage==='decorate')decorate(x,y,true)
  else if(stage==='bake')ovenTap(x,y)
  else bite(x,y)
 };
-function stir(x,y){
- let old=S.stir;
+function stir(x,y,more=0){
+ let old=S.stir;S.stir+=more;
  S.stir=clamp(S.stir+Math.min(110,Math.hypot(x-active.x,y-active.y))/2300);
- if(Math.floor(S.stir*12)!==Math.floor(old*12))tone(166+Math.random()*70,.125,0,120)
+ if(batter?.s!==S)seedBatter();
+ let to=[clamp(x-384,-230,230),clamp(y-240,-65,110)],from=S.tip||to;
+ smear(...from,...to,S.stir-old);
+ if(performance.now()-(S.whisked||0)>170&&S.stir>old){S.whisked=performance.now();noise(.2,1500-500*S.stir,{to:2300-900*S.stir,q:1.4,g:.11,soft:.07});tone(2100+Math.random()*500,.035,.02,1900)}
  S.tip=[clamp(x-384,-210,210),clamp(y-240,-65,96)];
  progress(S.stir);paint();
  if(S.stir>=1){cheer();go('pour')}
@@ -1573,7 +2038,7 @@ function serve(){
 }
 function serving(now){
  let t=(now-S.serveStart)/1000;
- while(S.eaten<biteSpots.length&&t>1.1+S.eaten*.55){biteOut(...biteSpots[S.eaten++]);tone(195,.11,0,61);tone(270,.09,.09,88)}
+ while(S.eaten<biteSpots.length&&t>1.1+S.eaten*.55){biteOut(...biteSpots[S.eaten++]);munch()}
  if(t>3.6&&!S.thanked){
   S.thanked=true;on(cake,()=>{});hint.textContent=S.missed?'Yum! Thank you!':'Just what I wanted! Thank you!';cheer();confetti();
   let won=row(tray,'won');won.setAttribute('aria-label',S.gave+' hearts');won.innerHTML=[0,1,2].map(i=>'<i class="'+(i<S.gave?'':'none')+'" style="animation-delay:'+i*.16+'s">'+icon('love')+'</i>').join('');
@@ -1586,7 +2051,7 @@ function serveScene(now){
  group(384,226+190*(1-up)-(done?10*Math.abs(Math.sin(Math.min(t-3.4,.6)*10.5)):0),1,eat?Math.sin(t*12)*.02:0,()=>critter(S.who,eat?'chew':done?'happy':'wait',t));
  box(14,414,740,150,26,linear(0,414,0,555,'#ffe9c4','#f3b877','#d98f4e'),'#a4582c',4);box(14,408,740,30,15,linear(0,408,0,438,'#fff9ea','#ffdba6'),'#a4582c',4);
  for(let i=0;i<13;i++)draw('M'+(28+i*55)+' 440q27.500 40 55 0Z',i%2?'#fff6e2':'#ff7c90');
- group(384,410,.46,0,()=>{c.translate(-384,-350);plate(S.plate);c.drawImage(cake,0,0,768,555);for(let b of biteSpots.slice(0,S.eaten))for(let j=0;j<5;j++)oval(b[0]+Math.cos(j*31)*71,b[1]+Math.sin(j*31)*65,4+j%3,4,'#c67839')})
+ group(384,410,.46,0,()=>{c.translate(-384,-350);plate(S.plate);c.drawImage(cake,0,0,768,555);for(let b of biteSpots.slice(0,S.eaten))for(let j=0;j<5;j++)oval(b[0]+Math.cos(j*31)*71,b[1]+Math.sin(j*31)*65,4+j%3,4,ramps[S.flavor??0][1])})
 }
 function persist(adding){
  const key='peachy-bakery-album',old=localStorage.getItem(key);
@@ -1646,8 +2111,7 @@ function view(src,saved,fresh){
 async function init(){
  bars();
  await assets();
- names.forEach((_,i)=>treatPicture(i));
- load();ready=true;
+ load();ready=true;setTimeout(()=>{heap(0);heap(1)},400);
  if(stage==='home')go('home');else toast('Welcome back!')
 }
 init().catch(e=>{console.error(e);$('menu').textContent='Please reload to open the bakery.'});
