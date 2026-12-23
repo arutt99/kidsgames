@@ -282,6 +282,16 @@ nav,
 #tip svg {
   height: 1.47em;
   width: 1.47em;
+  animation: swipe 1.5s infinite ease-in-out;
+}
+@keyframes swipe {
+  0% {
+    transform: translateX(-5px);
+  }
+  55%,
+  100% {
+    transform: translateX(6px);
+  }
 }
 #note {
   position: absolute;
@@ -5379,17 +5389,17 @@ var Ir = [
     "Plant a garden",
   ],
   fm = [
-    "Tap or drag to drive through the grass",
-    "Tap a rock to smash it",
-    "Tap a bundle to pick it up",
-    "Drive over the striped area to dig",
-    "Pick up a load at the gravel pile",
-    "Drive the roller over the gravel",
-    "Drive across the base to pour",
-    "Tap a circle to lower a beam",
-    "Pick a color and tap a wall marker",
-    "Pick a color and tap a roof marker",
-    "Tap a circle to install each part",
+    "Swipe to drive through the grass",
+    "Swipe to a rock to smash it",
+    "Swipe to a bundle to pick it up",
+    "Swipe over the striped area to dig",
+    "Swipe to the gravel pile to load up",
+    "Swipe the roller over the gravel",
+    "Swipe across the base to pour",
+    "Swipe each piece to a gold circle",
+    "Pick a color, then swipe to a gold circle",
+    "Pick a color, then swipe to a gold circle",
+    "Swipe each part to a gold circle",
     "Tap the yard to decorate it",
   ],
   ri = [792, 6, 5, 180, 3, 180, 180, 6, 6, 4, 3, 3],
@@ -5617,7 +5627,6 @@ var Gi = null,
   F_ = [],
   gm = [],
   zt = 0,
-  wn = [],
   Jn = null,
   sn = null,
   wi = 0,
@@ -5632,7 +5641,6 @@ var Gi = null,
   Pr = 0,
   Wc,
   _m = !1,
-  Nf = new Set(),
   Wi = 0,
   ro = 0,
   qc = [null, bf[0], bf[1], null, dm, null, null, lm, cm, hm, um],
@@ -5884,7 +5892,8 @@ function H_(s, e, t) {
   (s.userData.paint.clearRect((e + 4.25) * 64, (t + 3.45) * 64, 32, 32), (s.material.map.needsUpdate = !0));
 }
 function G_(s) {
-  ($n && (W_(), Nn($n)),
+  (dropLoad(),
+    $n && (W_(), Nn($n)),
     (dt.id = s),
     (Y = dt.sessions[s] ??= C_()),
     nn(lt()) && lt() < 11 && (Y.job = Qa(Y)),
@@ -5988,6 +5997,7 @@ function ym() {
 }
 function Lm(s, e = !1) {
   (us(),
+    dropLoad(),
     (wi = 0),
     Z_(),
     (Y.job = s),
@@ -5997,6 +6007,7 @@ function Lm(s, e = !1) {
     Ff(),
     ym(),
     Pm(),
+    onCrane() && (Object.assign(hook, { x: 4.9, z: 1.16 }), fetchLoad()),
     Yc(),
     Lr(),
     _n());
@@ -6082,18 +6093,22 @@ function Vb() {
       ai(451 + Y.count[i] * 41, 0.241, 0.061, "sine", 690, 0.083));
   }
   (Z_(), Pm(), Dr(), _n(), nn(i) && J_());
-  let next = i >= 7 && !wi && nextPick !== null && ks.find((r) => r.k === nextPick);
+  if (wi) return;
+  let next = nextPick !== null && ks.find((r) => r.k === nextPick);
   nextPick = null;
-  next && $_(next);
+  // Carry on the same way only when something else is lined up.
+  if (i === 4 || !lineUp()) route = null;
+  next ? (route = { dir: null, lane: 0, aim: next }) : route || (Pr = 0);
+  i >= 7 && (next ? lift(next.k) : route || fetchLoad());
 }
 function $_(s) {
   let e = lt(),
     { k: t, x: n, z: i } = s;
   if (e >= 7) {
-    us();
-    let r = Oc($n, Xt(), e, t, Rm(), Im());
-    ((sn = { k: t, x: n, z: i, load: r, base: r.position.clone(), start: zt, dur: e === 10 ? 0.752 : 1.09 }),
-      r.position.set(5.428, 6.533, 1.864),
+    lift(t);
+    let r = load;
+    ((load = null), (swing = null));
+    ((sn = { k: t, x: n, z: i, load: r.g, base: r.base, from: r.g.position.clone(), top: r.top, start: zt, dur: 0.72 }),
       ai(273, 0.283, 0.06, "triangle", 677));
   } else {
     if (((sn = { k: t, x: n, z: i, start: zt, dur: e === 1 ? 0.598 : e === 2 ? 0.63 : 0.809 }), e === 2)) {
@@ -6122,14 +6137,14 @@ function Hb() {
         li(Y.x, 0.92, Y.z, [yt, Ae], 2))
       : ((tn.arm.rotation.x = -l * 0.903), (tn.moving.visible = o < 0.366), li(s, 0.737, e, [yt, Wt, Ae], 4));
   else if (a >= 7) {
-    let c = P_(Math.min(1, o / 0.604)),
-      h = P_($a((o - 0.46) / 0.54, 0, 1));
+    let c = P_(Math.min(1, o / 0.4)),
+      h = P_(o);
     (r.position.set(
-      5.428 + (s - 5.428) * c,
-      (a === 7 ? 4.077 : a === 8 ? 4.145 : a === 10 ? 2.89 : 6.533) * (1 - h) + sn.base.y * h,
-      1.864 + (e - 1.864) * c,
+      sn.from.x + (sn.base.x - sn.from.x) * c,
+      sn.from.y + (sn.base.y - sn.from.y) * h,
+      sn.from.z + (sn.base.z - sn.from.z) * c,
     ),
-      K_(r.position.x, r.position.z, r.position.y + [3.35, 3.227, 0.341, t === 2 ? 4.33 : 2.823][a - 7]));
+      K_(r.position.x, r.position.z, r.position.y + sn.top));
   }
   o >= 1 && Vb();
 }
@@ -6143,43 +6158,148 @@ function K_(s, e, t) {
   ((l.scale.x = o), (l.position.x = -o / 2), (i.position.x = -o), (i.scale.y = Math.max(0.097, 7.49 - t)));
 }
 function us() {
-  ((Xi = !1), (wn = []), (Jn = null), Nf.clear(), (Pr = 0), Tf(0, 68));
+  ((Xi = !1), (route = queued = null), (Jn = null), (Pr = 0), Tf(0, 68));
 }
-function Gb(s, e, t = null) {
-  return { x: $a(s, -8.86, 8.86), z: $a(e, -5.41, 5.41), k: t };
+// ---- Steering: a swipe sends the machine, or the load on the crane, that way. It keeps going
+// until something needs doing, the edge is reached or another swipe turns it. ----
+var route = null, // { dir: [x, z], or null when it goes straight to aim; lane: the line it settles onto; aim: the gold circle ahead }
+  queued = null, // a swipe made while the machine is busy
+  hook = { x: 4.9, z: 1.16 }, // where the crane is holding its load
+  swing = null, // where the crane is going to fetch the next piece
+  load = null, // the piece on the crane
+  ring = null, // shows on the ground what the load is above
+  onCrane = () => lt() >= 7 && lt() <= 10,
+  mover = () => (onCrane() ? hook : Y);
+// How far it can go, as [left, right, back, front].
+function limits() {
+  let s = lt(),
+    e = mover(),
+    [t, n, i, r] = onCrane() ? [-5.3, 5.3, -4.4, 2.5] : s === 3 || s >= 5 ? [-5.9, 5.9, -4.7, 3.42] : [-8.86, 8.86, -5.41, 5.41];
+  return [Math.min(t, e.x), Math.max(n, e.x), Math.min(i, e.z), Math.max(r, e.z)];
 }
-function If(s, e, t = !1, n = null) {
-  let i = Gb(s, e, n);
-  t || (wn = []);
-  let r = wn.at(-1);
-  (!r || Math.hypot(r.x - i.x, r.z - i.z) > 0.26) && (wn.push(i), wn.length > 185 && wn.splice(1, 1));
+function head(s, e) {
+  if (On || Gi || lt() === 11 || wi) return;
+  if (sn) {
+    queued = [s, e];
+    return;
+  }
+  let t = route?.dir;
+  if (t && t[0] === s && t[1] === e) return;
+  let n = lt(),
+    i = mover(),
+    r = s ? i.z : i.x;
+  if (ja.includes(n)) {
+    // Rows a little closer together than the machine is wide, so no strips are left between them.
+    let [a, o] = n ? (s ? [-3.7, 1.3] : [-4.5, 4.5]) : s ? [-5.5, 5.5] : [-9, 9],
+      l = Math.ceil((o - a) / (n === 0 ? 2.3 : n === 5 ? 2.1 : 1.8)),
+      c = (o - a) / l,
+      // turning just after leaving a row means the next row along, not the same one again
+      h = t ? 0.25 * (s ? t[1] : t[0]) : 0;
+    r = a + ($a(Math.round((r - a) / c - 0.5 + h), 0, l - 1) + 0.5) * c;
+  }
+  ((swing = null), (route = { dir: [s, e], lane: r, aim: null }), lineUp());
+}
+// Lines up with the nearest gold circle ahead, even when it is a little to one side.
+function lineUp() {
+  if (!route?.dir) return;
+  let [s, e] = route.dir,
+    t = mover(),
+    n = 1 / 0,
+    i = ja.includes(lt()) ? 1.7 : 2.5;
+  route.aim = null;
+  for (let r of ks) {
+    let a = (r.x - t.x) * s + (r.z - t.z) * e,
+      o = Math.abs(s ? r.z - t.z : r.x - t.x);
+    a > 0.1 && o < i && a + 2 * o < n && ((n = a + 2 * o), (route.aim = r), (route.lane = s ? r.z : r.x));
+  }
+  route.aim && onCrane() && lift(route.aim.k);
+  return route.aim;
+}
+// Moves along the route. Returns how far it got.
+function cruise(s) {
+  let e = mover(),
+    t = onCrane(),
+    { dir: n, aim: i, lane: r } = route,
+    a = i ? Math.hypot(i.x - e.x, i.z - e.z) : 1 / 0,
+    o,
+    l;
+  if (i && (!n || a < 1.7)) ((o = i.x - e.x), (l = i.z - e.z));
+  else {
+    let g = $a((r - (n[0] ? e.z : e.x)) * 2.2, -0.8, 0.8);
+    [o, l] = n[0] ? [n[0], g] : [g, n[1]];
+  }
+  let c = Math.hypot(o, l) || 1;
+  Pr = Math.min(t ? 4.8 : 4.3, Pr + s * 14);
+  let h = s * Pr;
+  if (!t) {
+    let g = Math.atan2(o, l) - Y.angle,
+      p = Math.atan2(Math.sin(g), Math.cos(g));
+    c > 0.03 && (Y.angle += $a(p, -s * 7, s * 7));
+    Math.abs(p) > 1.2 && (h *= 0.15);
+  }
+  h = Math.min(h, a);
+  let [u, f, d, m] = limits(),
+    _ = { x: e.x, z: e.z };
+  ((e.x = $a(e.x + (o / c) * h, u, f)), (e.z = $a(e.z + (l / c) * h, d, m)), (Jc = !0));
+  if (n && !(i && a < 1.7)) {
+    let [g, p] = n;
+    if (g ? (g > 0 ? e.x >= f : e.x <= u) : p > 0 ? e.z >= m : e.z <= d) {
+      ((route = null), ai(131, 0.14, 0.05, "triangle", 62));
+      t || li(Y.x + g * 1.3, 0.3, Y.z + p * 1.3, [Ae, Wt], 5, 0.5);
+    }
+  }
+  return Math.hypot(e.x - _.x, e.z - _.z);
+}
+// ---- The crane ----
+// Hangs a piece on the hook.
+function lift(s) {
+  if (load?.k === s) return;
+  let e = load || hook;
+  Nn(load?.g);
+  let t = Oc($n, Xt(), lt(), s, Rm(s), Im(s)),
+    n = new tt.Box3().setFromObject(t).max.y - t.position.y;
+  load = { k: s, g: t, base: t.position.clone(), top: n, hang: Math.max(t.position.y + 0.25, 6.9 - n) };
+  (hang(), li(hook.x, load.hang + n * 0.5, hook.z, [Ae, At], 7, 0.7));
+}
+// Picks up the next piece. When it belongs right under the hook, the crane first swings
+// off to one side to fetch it, so there is always somewhere to swipe to.
+function fetchLoad() {
+  if (!onCrane() || !ks.length) return;
+  let s = ks.map((t) => ({ t, d: Math.hypot(t.x - hook.x, t.z - hook.z) })).sort((t, n) => t.d - n.d)[0];
+  s.d < 0.7 && (swing = [{ x: 4.9, z: s.t.z }, { x: -4.9, z: s.t.z }].sort((t, n) => Math.abs(n.x - s.t.x) - Math.abs(t.x - s.t.x))[Y.count[lt()] % 2 && Math.abs(s.t.x) < 1 ? 1 : 0]);
+  lift(s.t.k);
+}
+function hang() {
+  let s = Math.sin(zt * 2.1) * 0.05;
+  load.g.position.set(hook.x, load.hang + s, hook.z);
+  K_(hook.x, hook.z, load.hang + load.top + s);
+}
+// Gives the piece on the hook the color that was just picked.
+function repaint() {
+  let s = load?.k;
+  s === void 0 || (dropLoad(), lift(s));
+}
+function dropLoad() {
+  (Nn(load?.g), (load = null), (swing = null));
 }
 function Wb(s) {
   let e = lt(),
     t = !1,
     n = 0;
-  if (!sn && !wi && e < 7) {
-    let i = (o) => (Nf.has(o) ? 1 : 0),
-      r = i("ArrowRight") + i("d") - i("ArrowLeft") - i("a"),
-      a = i("ArrowDown") + i("s") - i("ArrowUp") - i("w");
-    if (((r || a) && If(Y.x + r * 0.63, Y.z + a * 0.63), wn.length)) {
-      let o = wn[0],
-        l = o.x - Y.x,
-        c = o.z - Y.z,
-        h = Math.hypot(l, c),
-        u = Math.atan2(l, c),
-        f = Math.atan2(Math.sin(u - Y.angle), Math.cos(u - Y.angle));
-      h > 0.033 && (Y.angle += $a(f, -s * 8.82, s * 8.82));
-      let d = o.k !== null && (e === 1 || e === 2) ? 1.784 : 0;
-      Pr = Math.min(6.51, Pr + s * 19);
-      let m = Math.min(Math.max(0, h - d), s * Pr * (Math.abs(f) > 1.43 ? 0.119 : 1));
-      if (
-        (h > 0.001 && ((Y.x += (l / h) * m), (Y.z += (c / h) * m)),
-        (t = m > 0),
-        (Jc = !0),
-        h <= d + 0.087 + m && (!d || Math.abs(f) < 0.24 || h < 0.037) && wn.shift(),
-        ja.includes(e))
-      ) {
+  if (!sn && !wi && e < 11) {
+    if (queued) {
+      let i = queued;
+      ((queued = null), head(...i));
+    }
+    if (swing) {
+      let i = swing.x - hook.x,
+        r = swing.z - hook.z,
+        a = Math.hypot(i, r),
+        o = Math.min(1, (s * 7) / (a || 1));
+      ((hook.x += i * o), (hook.z += r * o), o === 1 && (swing = null));
+    } else if (route) {
+      t = cruise(s) > 1e-4;
+      if (ja.includes(e)) {
         let _ = Y.count[e];
         if (
           (I_(Y, Y.x, Y.z, (g, p, v) => {
@@ -6196,7 +6316,7 @@ function Wb(s) {
               0.873,
             ),
             Math.floor(_ / 8) !== Math.floor(Y.count[e] / 8) && ai(145 + Be() * 90, 0.092, 0.035, "triangle", 68),
-            Y.count[e] / ri[e] > 0.68 && Pm(),
+            Y.count[e] / ri[e] > 0.68 && (Pm(), lineUp()),
             Dr(),
             nn(e) && J_()),
           e === 0 && t && (!Wc || Math.hypot(Wc.x - Y.x, Wc.z - Y.z) > 0.21))
@@ -6210,19 +6330,27 @@ function Wb(s) {
           (ln.restore(), (so = !0));
         }
       } else {
-        let _ = ks.find(
-          (g) => Math.hypot(g.x - Y.x, g.z - Y.z) < (g.k === o.k && e !== 4 ? 1.929 : e === 4 ? 1.29 : 1.54),
-        );
-        _ && (!d || !wn.length || _.k !== o.k) && ($_(_), o.k === _.k && wn[0] === o && wn.shift());
+        // The arm reaches further to the front than to the sides.
+        let i = mover(),
+          r = ks.find((a) => {
+            let o = a.x - i.x,
+              l = a.z - i.z,
+              c = Math.hypot(o, l);
+            if (e >= 7) return c < 0.06;
+            return c < (e === 4 ? 1.29 : (o * Math.sin(Y.angle) + l * Math.cos(Y.angle)) / c > 0.93 ? 1.85 : 1.2);
+          });
+        r && $_(r);
       }
     }
   }
-  if ((t || (Pr = 0), tn)) {
+  t || (Pr = 0);
+  onCrane() && (t = !1);
+  if (tn) {
     let i = tn;
     (i.g.position.set(Y.x, 0.059 + (t ? 0.028 * Math.sin(zt * 22) : 0), Y.z),
       (i.g.rotation.y = Y.angle),
       i.beacon.material.color.set(Math.sin(zt * 7) > 0 ? 16734480 : 16768551));
-    for (let r of i.spins) r.rotation.x += s * Pr * 2.48;
+    for (let r of i.spins) r.rotation.x += t ? s * Pr * 2.48 : 0;
     (e === 6 &&
       ((i.moving.rotation.y += s * 2.9),
       t &&
@@ -6249,8 +6377,8 @@ function Wb(s) {
       e === 0 && (i.arm.position.y = 0.07 + (t ? 0.044 * Math.sin(zt * 15) : 0.12)));
   }
   if (
-    (sn ? Hb() : zs && K_(5.68, -1.5, 5.17),
-    Tf(t ? 0.052 : sn ? 0.036 : 0, 49 + e * 4 + Pr * 6 + Math.sin(zt * 37) * 3),
+    (sn ? Hb() : load ? hang() : zs && K_(5.68, -1.5, 5.17),
+    Tf(t ? 0.052 : sn || (route && load) ? 0.036 : 0, 49 + e * 4 + Pr * 6 + Math.sin(zt * 37) * 3),
     wi && zt >= wi)
   ) {
     let i = Qa(Y);
@@ -6364,10 +6492,8 @@ Bs.onpointerdown = (s) => {
     return;
   }
   if (On) return;
-  let e = qb(s),
-    t = j_(s),
-    n = lt();
-  if (n === 11) {
+  let t = j_(s);
+  if (lt() === 11) {
     if (io === 9) {
       let i = Y.placed
         .map(([r, a, o]) => {
@@ -6384,12 +6510,43 @@ Bs.onpointerdown = (s) => {
     bm(t.x, t.z, !1);
     return;
   }
-  if (n >= 7) {
-    sn ? e && e.k !== sn.k && (nextPick = e.k) : e ? $_(e) : Vs("Tap a gold circle", 1.16);
-    return;
-  }
-  e && !ja.includes(n) ? If(e.x, e.z, !1, e.k) : If(t.x, t.z);
 };
+// Swipes work anywhere on the screen, even when they start on a button.
+var SWIPE = 18, // how far a finger moves before it counts as a swipe
+  strokes = new Map(), // every finger on the glass, so a resting palm never gets in the way
+  steering = () => !gn.open && !On && !Gi && lt() < 11 && !settling();
+addEventListener("pointerdown", (s) => {
+  if (s.button !== 0 || !steering()) return;
+  strokes.set(s.pointerId, { x: s.clientX, y: s.clientY, dir: null, tap: s.target === Bs });
+});
+addEventListener("pointermove", (s) => {
+  let e = strokes.get(s.pointerId);
+  if (!e || !steering()) return;
+  let t = s.clientX - e.x,
+    n = s.clientY - e.y,
+    i = Math.hypot(t, n);
+  if (i < SWIPE) return;
+  // The start of the swipe trails behind the finger, so one long wiggly drag can turn many times.
+  ((e.x = s.clientX - (t * SWIPE) / i), (e.y = s.clientY - (n * SWIPE) / i), (e.tap = !1));
+  let r = Math.abs(t),
+    a = Math.abs(n);
+  if (e.dir && Math.max(r, a) < 1.5 * Math.min(r, a)) return; // too slanted to be a turn
+  let o = r > a ? [Math.sign(t), 0] : [0, Math.sign(n)];
+  (e.dir && e.dir[0] === o[0] && e.dir[1] === o[1]) || ((e.dir = o), head(...o));
+});
+function liftFinger(s) {
+  let e = strokes.get(s.pointerId);
+  if (!e) return;
+  strokes.delete(s.pointerId);
+  if (!e.tap || s.type !== "pointerup" || !steering() || wi) return;
+  // A tap on a gold circle goes over to it. Everything else is a swipe.
+  let t = ja.includes(lt()) ? null : qb(s);
+  if (!t) Vs(onCrane() ? "Swipe to swing the crane" : "Swipe to drive", 1.3);
+  else if (sn) t.k !== sn.k && (nextPick = t.k);
+  else ((swing = null), (route = { dir: null, lane: 0, aim: t }), onCrane() && lift(t.k));
+}
+addEventListener("pointerup", liftFinger);
+addEventListener("pointercancel", liftFinger);
 Bs.onpointermove = (s) => {
   if (gn.open || Gi || wi || settling()) return;
   if (s.pointerId !== Jn?.id) {
@@ -6404,7 +6561,7 @@ Bs.onpointermove = (s) => {
   if (Math.hypot(s.clientX - Jn.x, s.clientY - Jn.y) < 5) return;
   ((Jn.x = s.clientX), (Jn.y = s.clientY), (Jn.at = performance.now()));
   let e = j_(s);
-  lt() === 11 ? bm(e.x, e.z, !0) : lt() < 7 && !wi && If(e.x, e.z, !0);
+  lt() === 11 && bm(e.x, e.z, !0);
 };
 Bs.onpointerup =
   Bs.onlostpointercapture =
@@ -6417,27 +6574,45 @@ for (let s = 0; s < 23; s++) {
   let e = Ze(to, Ae, 0, 0, 0, 0.088, 0.035, 0.088, 20);
   e.castShadow = !1;
 }
+ring = new tt.Mesh(
+  new tt.TorusGeometry(0.5, 0.075, 6, 32),
+  new tt.MeshBasicMaterial({ color: 2793204, depthTest: !1, transparent: !0 }),
+);
+((ring.rotation.x = it / 2), (ring.renderOrder = 8), to.add(ring));
 function Yb() {
-  if (((to.visible = wn.length > 0 && lt() < 7), !to.visible)) return;
-  let s = 0,
-    e = Y.x,
-    t = Y.z,
-    n = 0.514;
-  for (let a of wn) {
-    let o = Math.hypot(a.x - e, a.z - t);
-    for (; o > n && s < 22;) {
-      let l = to.children[s++];
-      (l.position.set(e + ((a.x - e) * n) / o, 0.198, t + ((a.z - t) * n) / o), (l.visible = !0), (n += 0.515));
-    }
-    if (s === 22) break;
-    ((n -= o), (e = a.x), (t = a.z));
+  let s = route && !sn,
+    e = mover();
+  to.visible = !!(s || (load && !sn));
+  if (!to.visible) return;
+  // On the crane, a ring shows the spot under the load.
+  let t = to.children[22],
+    n = onCrane(),
+    i = n ? ks.find((l) => l.k === load?.k)?.y ?? 0.3 : 0.198,
+    r = [];
+  if (s) {
+    let [l, c, h, u] = limits(),
+      { dir: f, lane: d, aim: m } = route;
+    if (m) f ? r.push(f[0] ? [e.x + (m.x - e.x) * 0.35, m.z] : [m.x, e.z + (m.z - e.z) * 0.35], [m.x, m.z]) : r.push([m.x, m.z]);
+    else r.push(f[0] ? [e.x + f[0], d] : [d, e.z + f[1]], f[0] ? [f[0] > 0 ? c : l, d] : [d, f[1] > 0 ? u : h]);
   }
-  for (let a = s; a < 22; a++) to.children[a].visible = !1;
-  let i = wn.at(-1),
-    r = to.children[22];
+  let a = 0,
+    x = e.x,
+    z = e.z,
+    gap = 0.514;
+  for (let [l, c] of r) {
+    let h = Math.hypot(l - x, c - z);
+    for (; h > gap && a < 22;) {
+      let u = to.children[a++];
+      (u.position.set(x + ((l - x) * gap) / h, i, z + ((c - z) * gap) / h), (u.visible = !0), (gap += 0.515));
+    }
+    if (a === 22) break;
+    ((gap -= h), (x = l), (z = c));
+  }
+  for (let l = a; l < 22; l++) to.children[l].visible = !1;
   // The dots are flat discs, so the pulsing one at the end keeps its thickness.
   let size = 0.24 + 0.03 * Math.sin(zt * 10);
-  (r.position.set(i.x, 0.221, i.z), r.scale.set(size, 0.035, size));
+  ((t.visible = !n || !!s), t.position.set(x, i + 0.02, z), t.scale.set(size, 0.035, size));
+  ((ring.visible = n && !!load), ring.position.set(e.x, i + 0.03, e.z), ring.scale.setScalar(0.94 + 0.05 * Math.sin(zt * 6)));
 }
 // When a menu opens or closes, the second tap of a double tap must not press what is now under the finger.
 var changed = -1e4,
@@ -6460,7 +6635,7 @@ function Dr() {
     (Fe("bank").innerHTML = Tn("star") + "<b>" + dt.stars + "</b>"));
   let i =
     s === 4 && Y.truck
-      ? "Take the gravel to the gold circle"
+      ? "Swipe the gravel to the gold circle"
       : s === 11
         ? [
             "Drag to grow fresh grass",
@@ -6547,7 +6722,7 @@ function Yc() {
           t,
           Y[i] === a - 1 ? Tn("check") : "",
           () => {
-            !sn && !wi && ((Y[i] = a - 1), Ff(), Yc(), _n());
+            !sn && !wi && ((Y[i] = a - 1), Ff(), repaint(), Yc(), _n());
           },
           "tint " + (Y[i] === a - 1 ? "chosen" : ""),
         );
@@ -6682,9 +6857,9 @@ function ao() {
 }
 function Zb() {
   (Ur("How to play", ao),
-    Ti("Tap where you want to drive, or draw a route. Follow the gold circles to find unfinished work."),
+    Ti("Swipe up, down, left or right to drive. The machine keeps going, and does its job when it gets there."),
     Ti("Switch between the first three machines whenever you like. Finish all three to dig the foundation."),
-    Ti("Load gravel at the pile and drive to the circle. Roll and pour, then tap the crane targets to build."),
+    Ti("Load gravel at the pile and drive to the circle. Roll and pour, then swipe to swing the crane over the gold circles."),
     Ti("Pick colors, plant a garden and take a look around. Stars buy new paint for your machines."),
     Rt(Ei(), "Let\u2019s build!", Ci, "green"));
 }
@@ -6823,7 +6998,7 @@ document.addEventListener("contextmenu", (s) => s.preventDefault());
     (s) => {
       let e = held.get(s.pointerId);
       held.delete(s.pointerId);
-      if (!e || !e.b.isConnected || s.timeStamp - e.at > 1500 || (gn.open && !gn.contains(e.b))) return;
+      if (!e || !e.b.isConnected || s.timeStamp - e.at > 1500 || strokes.get(s.pointerId)?.dir || (gn.open && !gn.contains(e.b))) return;
       let t = e.b.getBoundingClientRect(),
         n = 14;
       if (!t.width || s.clientX < t.left - n || s.clientX > t.right + n || s.clientY < t.top - n || s.clientY > t.bottom + n) return;
@@ -6857,12 +7032,16 @@ document.addEventListener("keydown", (s) => {
     On ||
     (eo(dt.sound),
     ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "a", "s", "d", "w"].includes(e) &&
-      (s.preventDefault(), Nf.add(e)),
+      (s.preventDefault(),
+      s.repeat ||
+        head(
+          ...{ ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] }[e],
+        )),
     e === "h" && !s.repeat && Bf(),
     "1234".includes(s.key) && lt() < 11 && Lf(Math.floor(lt() / 4) * 4 + Number(s.key) - 1));
 });
 document.addEventListener("keyup", (s) => {
-  (s.key === " " && (Xi = !1), Nf.delete(s.key.length === 1 ? s.key.toLowerCase() : s.key));
+  s.key === " " && (Xi = !1);
 });
 gn.oncancel = (s) => {
   (s.preventDefault(), Ci());
