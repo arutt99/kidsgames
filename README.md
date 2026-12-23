@@ -5,6 +5,7 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 - **Peachy Salon**: a hair, makeup and dress-up salon with two ways to play. In **Clients**, somebody new walks in each time and asks for a look in words and pictures. In **Free play**, style the salon friends any way you like. There are no timers and no way to lose.
 - **Mow & Grow**: mow, trim, edge, blow leaves, plant seeds and water in eight yards. Seeds are grown by the next visit, surprises hide in the tall grass, and coins buy mowers, drivers and yard decorations.
 - **Peachy Bakery**: mix, bake and decorate treats, then take a photo, eat them, or serve them to animal customers who order in pictures. Hearts open new treats and toppings. There is no way to lose, and a half-made treat is still there next time.
+- **Dig & Build**: clear the land, dig, pour and build a fire station, a forest lodge, a beach café and a barn with diggers, trucks and a crane, then plant the garden and take a victory drive. Stars buy new paint for the machines.
 
 **Play on iPad:** open the web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time it is opened.
 
@@ -12,7 +13,7 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 | --- | --- |
 | `index.html` | The page for picking a game |
 | `games.js` | The list of games |
-| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
+| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/`, `dig-and-build/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
 | `sw.js` | Offline support |
 | `manifest.webmanifest`, `icon-*.png` | Home Screen name and icons |
 

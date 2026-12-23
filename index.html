@@ -36,6 +36,9 @@ h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02
 @media(orientation:portrait){#games li,#games.many li{width:min(100%,52vh,600px)}#games.many li{width:min(100%,44vw,480px)}}
 @media(max-width:600px) and (orientation:portrait){#games li,#games.many li{width:min(100%,46vh)}}
 @media(max-height:500px) and (orientation:landscape){h1{font-size:30px}#games li{width:min(44vw,84vh)}#games.many li{width:min(28vw,84vh)}.game span{padding:.3em 0 .34em}}
+/* Exactly four sit two by two on a tablet, or all in a row on a phone held sideways. */
+@media(orientation:landscape){#games.four{max-width:calc(84vh + 60px)}#games.four li{width:min(44vw,41vh)}}
+@media(max-height:500px) and (orientation:landscape){#games.four{max-width:none;gap:16px}#games.four li{width:calc(25% - 12px)}#games.four .game{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -54,6 +57,7 @@ h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02
 <script>
 const list=document.getElementById('games');
 list.classList.toggle('many',GAMES.length>2);
+list.classList.toggle('four',GAMES.length===4);
 for(const {folder,name,color} of GAMES){
  const link=document.createElement('a'),picture=document.createElement('img'),label=document.createElement('span'),item=document.createElement('li');
  link.className='game';link.href=folder+'/index.html';link.draggable=false;link.style.setProperty('--color',color);
