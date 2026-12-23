@@ -5713,9 +5713,10 @@ function Lr() {
   let o = On ? Math.max(23.5, 17 * t) : Math.max(a ? 21.9 : 24.34, (lt() === 11 ? 18.9 : 18.1) * t),
     l = On ? 1.42 : n ? 0.37 : 0.02,
     c = On ? 0 : a ? 0.25 : lt() === 11 ? 0.72 : 0.917;
+  Gi && (o = Math.max(29.5, 21.6 * t)); // the whole track, on any screen, with room for the button
   ((Fn.left = -o / 2), (Fn.right = o / 2), (Fn.top = o / t / 2), (Fn.bottom = -Fn.top));
   let h = c;
-  (Gi && ((i = 0.832), (r = 0), (o = Math.max(34.41, 25.49 * t)), (h = -0.19), (l = 0.6)),
+  (Gi && ((i = 0.832), (r = 0), (h = 0.55), (l = 0.6)),
     Fn.position.set(Math.sin(r) * Math.cos(i) * 43, l + Math.sin(i) * 43, h + Math.cos(r) * Math.cos(i) * 43),
     Fn.lookAt(0, l, h),
     Fn.updateProjectionMatrix(),

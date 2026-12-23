@@ -804,7 +804,11 @@ function scrunchie(x,y,a,k=1){group(x,y,a,k,k,()=>{for(let i=-2;i<=2;i++)oval(i*
 function plait(ids){
  const live=ids.filter(i=>locks[i].length>TIE+4);if(!live.length)return;
  const end=Math.max(...live.map(i=>locks[i].length-1)),mid=[];
- for(let a=TIE+1;a<=end;a++){let q=live.map(i=>locks[i][a]).filter(Boolean);mid.push({x:q.reduce((n,p)=>n+p.x,0)/q.length,y:q.reduce((n,p)=>n+p.y,0)/q.length})}
+ for(let a=TIE+1;a<=end;a++){
+  // Each step follows the average direction of the locks that reach this far, so the braid stays in one piece where shorter ones end.
+  let q=live.filter(i=>locks[i][a]),m=mid[mid.length-1],mean=k=>q.reduce((n,i)=>n+locks[i][a][k]-(m?locks[i][a-1][k]:0),0)/q.length+(m?m[k]:0);
+  mid.push({x:mean('x'),y:mean('y')})
+ }
  const wide=t=>31-t*11,last=mid[mid.length-1],prior=mid[Math.max(0,mid.length-4)],aim=Math.atan2(last.y-prior.y,last.x-prior.x)-PI/2;
  const tint=(k,a)=>{let p=locks[live[k%live.length]];return p[Math.min(a,p.length-1)].col};
  group(last.x,last.y,aim,1,1,()=>{let col=tint(2,end);draw('M-9 -6Q-27 24 -9 49Q-3 41 1 53Q8 42 13 46Q25 22 9 -6Z',col,shade(col,-.57),3);ln('M-3 8Q-9 24 -5 36M5 8Q9 22 7 33',shade(col,-.3),2.5)});
