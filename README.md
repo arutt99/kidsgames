@@ -8,6 +8,7 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 - **Dig & Build**: swipe to drive the machines and swing the crane, and each job gets done when they reach it. For rocks and logs, tap one and the truck goes to it. Twelve sites, from a fire station and a barn to a dragon castle, a rocket on the moon and a candy shop, and each goes its own way: knock down an old garage, dig up dinosaur bones, fill a moat, drill holes for stilts. Building a site again follows a different plan. Then decorate the yard and take a victory drive. Stars buy new paint for the machines.
 - **Slime Pop!**: pick a base, from classic colors to lava, glow, honey and marshmallow, then fold in stars, boba, cookies and more until they sink in and color the slime. Squish, stretch, twist, stamp, slice and blow bubbles, or use Pick up to lift the whole slime and let it splat. New slimes can be poured and stirred from scratch. Favorites are kept in My slimes, and the slime in the bowl is still there next time.
 - **DoodlePop**: 108 coloring pages and blank paper, with fills, markers, crayons, spray, glitter and pattern pens that can stay inside the lines. Every picture saves itself to My Art.
+- **Watering Hole**: a card and board game for 2 to 4, against one to three bots (easy, medium or hard), friends sharing the screen, or both. Play one or more cards of the same number to its place around the water, then draw back up to five. Three or more in a pile scare away the closest smaller number, and those cards are yours; mice scare only elephants. The most cards kept wins. A game left halfway is still there next time.
 
 **Play on iPad:** open the web address in Safari, tap Share, then **Add to Home Screen**. It then opens full screen like an app and works offline. A new version downloads in the background and appears the next time it is opened.
 
@@ -15,7 +16,7 @@ Games for kids. No ads, no accounts, no tracking. Progress is saved on the devic
 | --- | --- |
 | `index.html` | The page for picking a game |
 | `games.js` | The list of games |
-| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/`, `dig-and-build/`, `slime-pop/`, `doodlepop/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
+| `peachy-salon/`, `mow-and-grow/`, `peachy-bakery/`, `dig-and-build/`, `slime-pop/`, `doodlepop/`, `watering-hole/` | One folder per game: `index.html` is the whole game, `cover.jpg` its picture |
 | `sw.js` | Offline support |
 | `manifest.webmanifest`, `icon-*.png` | Home Screen name and icons |
 

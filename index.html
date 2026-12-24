@@ -41,6 +41,11 @@ h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02
 /* Exactly four sit two by two on a tablet, or all in a row on a phone held sideways. */
 @media(orientation:landscape){#games.four{max-width:calc(84vh + 60px)}#games.four li{width:min(44vw,41vh)}}
 @media(max-height:500px) and (orientation:landscape){#games.four{max-width:none;gap:16px}#games.four li{width:calc(25% - 12px)}#games.four .game{font-size:20px}}
+/* Seven or eight: four per row on a wide screen, three on an upright tablet. */
+@media(orientation:landscape){#games.lots{gap:clamp(12px,2.4vmin,24px);max-width:calc(172vh + 80px)}#games.lots li{width:min(23.2% - 4px,41vh)}#games.lots .game{font-size:clamp(17px,2vw,28px)}}
+@media(orientation:portrait) and (min-width:601px){#games.lots{gap:clamp(16px,2.6vmin,26px)}#games.lots li{width:min(31%,27vh)}#games.lots .game{font-size:clamp(20px,3vw,30px)}}
+@media(max-width:600px) and (orientation:portrait){#games.lots{gap:16px 14px}#games.lots li{width:min(calc(50% - 7px),24.5vh)}}
+@media(max-height:500px) and (orientation:landscape){#games.lots li{width:min(23.2% - 4px,34vh)}#games.lots .game{font-size:15px;border-radius:20px;padding:5px}#games.lots img{border-radius:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -60,6 +65,7 @@ h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02
 const list=document.getElementById('games');
 list.classList.toggle('many',GAMES.length>2);
 list.classList.toggle('four',GAMES.length===4);
+list.classList.toggle('lots',GAMES.length>6);
 for(const {folder,name,color} of GAMES){
  const link=document.createElement('a'),picture=document.createElement('img'),label=document.createElement('span'),item=document.createElement('li');
  link.className='game';link.href=folder+'/index.html';link.draggable=false;link.style.setProperty('--color',color);
