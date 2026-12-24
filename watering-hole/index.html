@@ -614,11 +614,12 @@ function drawFace(c,kind,x,y,r,pose){
  const g=c.createLinearGradient(0,y-r,0,y+r);g.addColorStop(0,mix(ANIMALS[kind].color,'#ffffff',.72));g.addColorStop(1,mix(ANIMALS[kind].color,'#ffffff',.4));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
  c.translate(x,y);c.scale(r/fr,r/fr);c.translate(-fx,-fy);drawAnimal(c,kind,{time:1,...pose});c.restore();
 }
-const CARD_W=250,CARD_H=350,ART={cards:[],boardCards:[],faces:[],people:{}};
+const CARD_W=250,CARD_H=350,ART={cards:[],boardCards:[],behind:[],faces:[],people:{}};
 const rounded=(x,y,w,h,r)=>{const p=new Path2D();p.moveTo(x+r,y);p.arcTo(x+w,y,x+w,y+h,r);p.arcTo(x+w,y+h,x,y+h,r);p.arcTo(x,y+h,x,y,r);p.arcTo(x,y,x+w,y,r);p.closePath();return p};
 const makeCanvas=(w,h,draw)=>{const e=document.createElement('canvas');e.width=w;e.height=h;const c=e.getContext('2d');c.res=1;c.lineCap=c.lineJoin='round';draw(c);return e};
 // The cards on the board leave out the 'scares' strip (the arrows show it) and have a bigger number.
-function paintCard(kind,board){return makeCanvas(CARD_W,CARD_H,c=>{
+// Only the top card of a pile shows its number and animal; the ones under it are 'behind' cards.
+function paintCard(kind,board,behind){return makeCanvas(CARD_W,CARD_H,c=>{
  const{color,wide,tall}=ANIMALS[kind];
  c.fillStyle='#fffaf0';c.fill(rounded(0,0,250,350,28));
  const g=c.createLinearGradient(0,0,0,350);g.addColorStop(0,mix(color,'#ffffff',.18));g.addColorStop(1,mix(color,'#1c1030',.14));c.fillStyle=g;c.fill(rounded(9,9,232,332,21));
@@ -629,9 +630,9 @@ function paintCard(kind,board){return makeCanvas(CARD_W,CARD_H,c=>{
  c.fillStyle='#69c3d8';c.beginPath();c.ellipse(140,302,130,38,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.ellipse(165,282,30,3.4,0,0,7);c.ellipse(100,290,20,2.6,0,0,7);c.fill();
  // How wide each picture really is, and where its middle lies.
  const[across,middle]=[0,[108,4],[70,-8],[100,14],[108,9],[166,15],[140,6],[142,16],[158,16]][kind],s=Math.min(204/across,(board?196:172)/tall),ground=board?312:264,x=(board?128:125)-middle*s;
- c.fillStyle='rgba(60,40,20,.25)';c.beginPath();c.ellipse(x,ground,wide*s*.42,8,0,0,7);c.fill();
- c.save();c.translate(x,ground);c.scale(s,s);drawAnimal(c,kind,{time:1});c.restore();
- c.restore();
+ if(!behind){c.fillStyle='rgba(60,40,20,.25)';c.beginPath();c.ellipse(x,ground,wide*s*.42,8,0,0,7);c.fill();
+ c.save();c.translate(x,ground);c.scale(s,s);drawAnimal(c,kind,{time:1});c.restore()}
+ c.restore();if(behind)return;
  // The number, and the face of whoever this animal scares first.
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  if(board){c.fillStyle=mix(color,'#1c1030',.08);c.fill(rounded(0,0,112,124,34));c.strokeStyle='#fffaf0';c.lineWidth=8;c.stroke(P('M112 10 V90 Q112 124 78 124 H10'));c.font='600 104px Fredoka';c.fillStyle='#fff';c.fillText(kind,58,68);return}
@@ -677,7 +678,7 @@ function paintPerson(who){return sprite(-50,-50,50,50,c=>{
 function buildArt(){
  buildPuppets();
  for(let k=0;k<=KINDS;k++)ART.cards[k]=(k?paintCard(k):paintBack()).toDataURL('image/png');
- for(let k=1;k<=KINDS;k++)ART.boardCards[k]=paintCard(k,true);ART.boardCards[0]=paintBack();
+ for(let k=1;k<=KINDS;k++){ART.boardCards[k]=paintCard(k,true);ART.behind[k]=paintCard(k,true,true)}ART.boardCards[0]=paintBack();
  for(let k=1;k<=KINDS;k++)ART.faces[k]=makeCanvas(110,110,c=>drawFace(c,k,55,55,54)).toDataURL('image/png');
  for(const w of['owl','fox','monkey','kid0','kid1','kid2','kid3'])ART.people[w]=paintPerson(w).toDataURL('image/png');
 }
@@ -699,7 +700,7 @@ function layout(){
  const R=Math.min((bottom-top)/2-6,w*(wideScreen?.3:.5)-4),cx=w/2,cy=(top+bottom)/2;
  Object.assign(V,{w,h,dpr,top,bottom,R,cx,cy,cw:R*.285,ch:R*.285*1.4});canvas.width=w*dpr;canvas.height=h*dpr;
  V.spots=[null];for(let k=1;k<=KINDS;k++){const a=(k-1)*Math.PI/4-Math.PI/2;V.spots.push({x:cx+Math.cos(a)*R*.685,y:cy+Math.sin(a)*R*.685-R*.012,a,face:Math.cos(a)>.1?-1:1})}
- V.table=paintTable();V.cards=ART.boardCards.map(e=>makeCanvas(V.cw*dpr,V.ch*dpr,c=>{c.imageSmoothingQuality='high';c.drawImage(e,0,0,V.cw*dpr,V.ch*dpr)}));
+ V.table=paintTable();[V.cards,V.behind]=[ART.boardCards,ART.behind].map(set=>set.map(e=>makeCanvas(V.cw*dpr,V.ch*dpr,c=>{c.imageSmoothingQuality='high';c.drawImage(e,0,0,V.cw*dpr,V.ch*dpr)})));
  for(let k=1;k<=KINDS;k++)settle(k,true);
  pops=[];rings=[];fish=null;
  const d=$('deck').style;d.left=cx+'px';d.top=cy+'px';d.setProperty('--w',R*.2+'px');
@@ -764,7 +765,7 @@ function paintTable(){return makeCanvas(V.w*V.dpr,V.h*V.dpr,c=>{
  }
 })}
 
-// Where card i of n lies in its pile: fanned to the right so every number shows.
+// Where card i of n lies in its pile: fanned to the right so every card's edge shows.
 function lie(kind,i,n){const o=V.spots[kind],gap=Math.min(V.cw*.2,V.cw*.66/Math.max(1,n-1));return{tx:o.x+(i-(n-1)/2)*gap,ty:o.y-Math.min(i,5)*V.R*.004}}
 const at=kind=>piles.filter(a=>a.kind===kind);
 function settle(kind,now){at(kind).forEach((a,i,all)=>{Object.assign(a,lie(kind,i,all.length));if(now){a.x=a.tx;a.y=a.ty}})}
@@ -818,11 +819,12 @@ function render(){
   const n=at(k).length,extra=Math.min(cw*.66,Math.max(0,n-1)*cw*.2),o=V.spots[k],q=6*u+Math.sin(clock*6)*2.5*u;
   c.save();c.shadowColor=`rgb(${col})`;c.shadowBlur=26*u*d;c.strokeStyle=`rgb(${col})`;c.lineWidth=6*u;const box=rounded(o.x-cw/2-extra/2-q,o.y-ch/2-q,cw+extra+q*2,ch+q*2,cw*.16);c.stroke(box);c.stroke(box);c.restore();
  }
+ const tops=[];for(const a of piles)tops[a.kind]=a;
  for(const a of piles){
   const lift=a.drop*a.drop,shiver=preview?.prey===a.kind?Math.sin(clock*46+a.turn*90)*.018:0,z=1+lift*.12;
   c.save();c.translate(a.x,a.y);c.rotate(a.turn+shiver);c.scale(z,z);
   c.fillStyle='rgba(45,20,5,.3)';c.fill(rounded(-cw/2+(1.5+lift*8)*u,-ch/2+(3+lift*12)*u,cw,ch,cw*.12));
-  c.drawImage(V.cards[a.kind],-cw/2,-ch/2,cw,ch);c.restore();
+  c.drawImage((tops[a.kind]===a?V.cards:V.behind)[a.kind],-cw/2,-ch/2,cw,ch);c.restore();
  }
  for(let k=1;k<=KINDS;k++)drawCount(c,k);
  if(fish){const t=fish.t,x=fish.x+fish.d*R*.4*t,y=fish.y-Math.sin(t*3.14)*R*.17;c.save();c.translate(x,y);c.scale(fish.d*u*1.2,u*1.2);c.rotate(wave(-1,1.1,t));blob(c,0,0,12,6,'#ff9a3d');c.fillStyle='#f27a22';c.fill(P('M-9 0 L-19 -7 L-17 0 L-19 7Z'));c.fill(P('M-2 -5 L-6 -10 L4 -6Z'));blob(c,-1,3,8,2.6,'#ffd9a0');blob(c,7,-1.4,1.7,1.7,'#22161e');c.restore()}
