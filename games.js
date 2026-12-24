@@ -9,4 +9,5 @@ self.GAMES = [
   {folder: 'slime-pop', name: 'Slime Pop!', color: '#9150f5'},
   {folder: 'doodlepop', name: 'DoodlePop', color: '#e2499b'},
   {folder: 'watering-hole', name: 'Watering Hole', color: '#1f8fb5'},
+  {folder: 'lookout', name: 'Lookout', color: '#d93f33'},
 ];
