@@ -4722,7 +4722,7 @@ var GRIT = (() => {
       ((d[i] = 255 * $a((clouds(x, y) - 0.5) * 1.7 + 0.5, 0, 1)), (d[i + 1] = 255 * $a((grain(x, y) - 0.5) * 1.8 + 0.5, 0, 1)), (d[i + 2] = 255 * streaks(x, y)), (d[i + 3] = 255 * $a(1 - best / 15, 0, 1)));
     }
   let t = new tt.DataTexture(d, n, n);
-  ((t.wrapS = t.wrapT = tt.RepeatWrapping), (t.magFilter = tt.LinearFilter), (t.minFilter = tt.LinearMipmapLinearFilter), (t.generateMipmaps = !0), (t.anisotropy = 4), (t.needsUpdate = !0));
+  ((t.wrapS = t.wrapT = tt.RepeatWrapping), (t.magFilter = tt.LinearFilter), (t.minFilter = tt.LinearMipmapLinearFilter), (t.generateMipmaps = !0), (t.needsUpdate = !0));
   return t;
 })();
 function dress(m) {
@@ -4737,8 +4737,10 @@ function dress(m) {
         `#include <common>
 uniform sampler2D grit; uniform float clock;
 varying vec3 vPart; flat varying float vKind; varying float vUp;
-vec2 pq, pgx, pgy; float pw;
-vec4 gritAt(vec2 s) { return textureGrad(grit, pq * s, pgx * s, pgy * s); }
+// How blurry the noise should be here is worked out once (sharp), which is much quicker than leaving it to the texture.
+vec2 pq; float pw, sharp;
+vec4 gritLod(vec2 at, float s) { return textureLod(grit, at, sharp + log2(s)); }
+vec4 gritAt(vec2 s) { return gritLod(pq * s, max(s.x, s.y)); }
 // Blocks in staggered rows: x is how far inside a block, y a number of its own.
 vec2 rows(vec2 size, float gap) {
   vec2 c = pq / size; float row = floor(c.y); c.x += mod(row, 2.) * .5;
@@ -4750,10 +4752,11 @@ vec2 rows(vec2 size, float gap) {
         "#include <color_fragment>",
         `#include <color_fragment>
 vec3 ax = dFdx(vPart), ay = dFdy(vPart), fc = abs(cross(ax, ay));
+vec2 pgx, pgy;
 if (fc.x > fc.y && fc.x > fc.z) { pq = vPart.zy; pgx = ax.zy; pgy = ay.zy; }
 else if (fc.y > fc.z) { pq = vPart.xz; pgx = ax.xz; pgy = ay.xz; }
 else { pq = vPart.xy; pgx = ax.xy; pgy = ay.xy; }
-pw = length(pgx) + length(pgy);
+pw = length(pgx) + length(pgy); sharp = log2(pw * 128. + 1e-6);
 int kind = int(vKind + .5);
 float rough = .72, metal = 0., relief = 0.; vec2 ripple = vec2(0.);
 vec3 c = diffuseColor.rgb;
@@ -4767,7 +4770,7 @@ if (kind == ${PAINTED}) { // paint with dust and dried mud on the lower parts
 } else if (kind == ${RUBBER}) { c = mix(c * .55, vec3(.3, .25, .19), smoothstep(.45, .95, wide.r) * .42); rough = .86; relief = near.g * .008; }
 else if (kind == ${GLASS}) { c = c * .55 + .02; metal = .62; rough = .07; }
 else if (kind == ${WOOD}) {
-  float g = fc.x > fc.y && fc.x > fc.z ? near.r : textureGrad(grit, pq * vec2(.11, .9), pgx * vec2(.11, .9), pgy * vec2(.11, .9)).b;
+  float g = fc.x > fc.y && fc.x > fc.z ? near.r : gritLod(pq * vec2(.11, .9), .6).b;
   c *= .58 + .72 * g; c = mix(c, c * vec3(.8, .76, .74), wide.r * .5); rough = .78; relief = g * .014;
 } else if (kind == ${BRICKS} || kind == ${BLOCKS}) {
   bool big = kind == ${BLOCKS}; vec2 r = rows(big ? vec2(.66, .36) : vec2(.4, .17), big ? .018 : .013);
@@ -4786,7 +4789,7 @@ else if (kind == ${TURF}) { vec4 g = gritAt(vec2(2.6)); c *= .5 + .42 * wide.r +
 else if (kind == ${TARMAC}) { vec4 g = gritAt(vec2(3.1)); c *= .68 + .24 * wide.r + .45 * g.g * g.g; rough = .93; relief = g.g * .01; }
 else if (kind == ${SANDY}) { vec4 g = gritAt(vec2(3.3)); c *= .8 + .16 * wide.r + .22 * g.g; rough = .95; relief = wide.b * .05 + near.r * .02; }
 else if (kind == ${WATER}) {
-  float t = clock * .018; vec3 a = textureGrad(grit, pq * .21 + t * vec2(.6, 1.), pgx * .21, pgy * .21).rgb, b = textureGrad(grit, pq.yx * .37 - t * vec2(1., .45), pgx.yx * .37, pgy.yx * .37).rgb;
+  float t = clock * .018; vec3 a = gritLod(pq * .21 + t * vec2(.6, 1.), .21).rgb, b = gritLod(pq.yx * .37 - t * vec2(1., .45), .37).rgb;
   ripple = (a.r - b.r) * vec2(.34, .1) + (a.r + b.r - 1.) * vec2(.08, .34); c *= .42 + .34 * (a.r + b.r) * .5; c += vec3(.16) * smoothstep(1.3, 1.6, a.r + b.r); metal = .05; rough = .3;
 } else if (kind == ${LOT}) { vec4 g = gritAt(vec2(1.9)); c *= .56 + .34 * near.r + .52 * g.g; rough = .96; relief = g.g * .024 + near.a * .014; }
 else { c *= .9 + .16 * near.r; relief = near.g * .003; }
@@ -4835,19 +4838,36 @@ function Ja(s, e, t, n, i, r, a = 1, o = 1, l = 1) {
   c.userData.paint = t?.isMaterial ? null : t;
   return (s.add(c), c.position.set(n, i, r), c.scale.set(a, o, l), (c.castShadow = c.receiveShadow = !0), c);
 }
+// Corners that are the same are kept once, so there is less to work out for every picture.
+function weld(s) {
+  let { position: e, normal: t } = s.attributes,
+    seen = new Map(),
+    at = [], place = [], normal = [];
+  for (let n = 0; n < e.count; n++) {
+    let i = [e.getX(n), e.getY(n), e.getZ(n)], r = [t.getX(n), t.getY(n), t.getZ(n)],
+      key = [...i, ...r].map((a) => Math.round(a * 1e4)).join();
+    seen.has(key) || (seen.set(key, seen.size), place.push(...i), normal.push(...r));
+    at.push(seen.get(key));
+  }
+  let n = new Ye();
+  (n.setAttribute("position", new ft(new Float32Array(place), 3)), n.setAttribute("normal", new ft(new Float32Array(normal), 3)), n.setIndex(at));
+  return n;
+}
+LUMPS = LUMPS.map((s) => s.map(weld));
 var Lb = new ti(),
-  Db = new Cs(1, 18, 12);
+  // Balls, by size: the little ones are only a few dots on the screen.
+  BALLS = [[0.075, new Cs(1, 7, 5)], [0.16, new Cs(1, 9, 6)], [0.36, new Cs(1, 13, 9)], [1 / 0, new Cs(1, 18, 12)]];
 function B(s, e, t, n, i, r, a, o, l = 0) {
   if (!l) return Ja(s, Lb, e, t, n, i, r, a, o);
   let c = [r, a, o, l].join();
-  return Ja(s, (M_[c] ??= new mf(r, a, o, 1, l)), e, t, n, i);
+  return Ja(s, (M_[c] ??= weld(new mf(r, a, o, 1, l))), e, t, n, i);
 }
 function st(s, e, t, n, i, r, a = r, o = r, l = !1) {
-  let c = Ja(s, l ? lumpFor(Math.max(r, a, o)) : Db, e, t, n, i, r, a, o);
+  let c = Ja(s, l ? lumpFor(Math.max(r, a, o)) : BALLS.find(([c]) => Math.max(r, a, o) < c)[1], e, t, n, i, r, a, o);
   // a lump of anything gray is a stone, whatever it is part of
   return (l && [STEEL, MATTE, SOIL].includes(c.userData.of) && only === null && (c.userData.of = STONE), c);
 }
-function Ze(s, e, t, n, i, r, a, o = r, l = 20) {
+function Ze(s, e, t, n, i, r, a, o = r, l = Math.max(r, o) < 0.06 ? 7 : Math.max(r, o) < 0.2 ? 12 : 20) {
   let c = "c" + l + ":" + r / o;
   return Ja(s, (M_[c] ??= new As(r / o, 1, 1, l)), e, t, n, i, o, a, o);
 }
@@ -4869,15 +4889,17 @@ function Ct(s, e = !0) {
     if (t.material === LEAVES) leafy.push(t);
     else if (!t.material.map && !t.material.vertexColors && !t.material.transparent) solid.push(t);
   });
-  let size = (t) => t.geometry.index?.count ?? t.geometry.attributes.position.count;
+  let size = (t) => t.geometry.attributes.position.count;
   if (solid.length) {
     let count = solid.reduce((t, n) => t + size(n), 0),
       place = new Float32Array(count * 3),
       normal = new Float32Array(count * 3),
       color = new Float32Array(count * 3),
       part = new Float32Array(count * 4),
+      corners = new Uint32Array(solid.reduce((t, n) => t + (n.geometry.index?.count ?? size(n)), 0)),
       a = new A(),
-      at = 0;
+      at = 0,
+      corner = 0;
     solid.forEach((t, k) => {
       let n = t.geometry.attributes,
         i = t.geometry.index,
@@ -4892,8 +4914,9 @@ function Ct(s, e = !0) {
         lx = (box.max.x - box.min.x) * x, ly = (box.max.y - box.min.y) * y, lz = (box.max.z - box.min.z) * z,
         turn = kind === WOOD || kind === STEEL ? (ly > lx && ly > lz ? 1 : lz > lx ? 2 : 0) : 0,
         shade = kind === WOOD ? 0.88 + ((k * 0.37) % 0.26) : 1;
-      for (let v = 0; v < size(t); v++) {
-        let q = i ? i.array[v] : v, j = at * 3;
+      for (let v = 0, many = i?.count ?? size(t); v < many; v++) corners[corner++] = at + (i ? i.array[v] : v);
+      for (let q = 0; q < size(t); q++) {
+        let j = at * 3;
         a.fromBufferAttribute(n.position, q);
         let p = [a.x * x, a.y * y, a.z * z];
         turn === 1 ? (p = [p[1], p[0], p[2]]) : turn === 2 && (p = [p[2], p[1], p[0]]);
@@ -4905,6 +4928,7 @@ function Ct(s, e = !0) {
     });
     let t = new Ye();
     for (let [n, i, r] of [["position", place, 3], ["normal", normal, 3], ["color", color, 3], ["part", part, 4]]) t.setAttribute(n, new ft(i, r));
+    t.setIndex(new ft(count < 65536 ? new Uint16Array(corners) : corners, 1));
     let n = new wt(t, Pb);
     ((n.castShadow = e), (n.receiveShadow = !0), (n.userData.baked = !0), s.add(n));
   }
@@ -5056,10 +5080,10 @@ var TUFT = (() => {
     let e = [], t = [], n = [];
     for (let i = 0; i < 7; i++) {
       let a = i * 2.4, r = 0.03 + (i % 3) * 0.035, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.62 + ((i * 0.37) % 0.38), lean = 0.12 + ((i * 0.53) % 0.26),
-        w = 0.02, sx = -Math.sin(a + 0.6) * w, sz = Math.cos(a + 0.6) * w,
-        m = [x + Math.cos(a) * lean * 0.35, h * 0.55, z + Math.sin(a) * lean * 0.35], tip = [x + Math.cos(a) * lean, h, z + Math.sin(a) * lean],
-        A1 = [x - sx, 0, z - sz], B1 = [x + sx, 0, z + sz], C1 = [m[0] - sx * 0.8, m[1], m[2] - sz * 0.8], D1 = [m[0] + sx * 0.8, m[1], m[2] + sz * 0.8];
-      for (let p of [A1, B1, D1, A1, D1, C1, C1, D1, tip]) {
+        w = 0.023, sx = -Math.sin(a + 0.6) * w, sz = Math.cos(a + 0.6) * w,
+        tip = [x + Math.cos(a) * lean, h, z + Math.sin(a) * lean];
+      // a blade is thinner than a dot or two, so one triangle will do
+      for (let p of [[x - sx, 0, z - sz], [x + sx, 0, z + sz], tip]) {
         (e.push(...p), t.push(Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3));
         let s = 0.38 + p[1] * 0.85;
         n.push(s, s, s * 0.92);
@@ -7090,6 +7114,20 @@ try {
 }
 En.shadowMap.enabled = !0;
 En.shadowMap.type = tt.PCFSoftShadowMap;
+En.shadowMap.autoUpdate = !1; // the main loop says when
+// Soft edges from four looks at the shadow picture, where three.js takes sixteen.
+{
+  let s = tt.ShaderChunk.shadowmap_pars_fragment,
+    from = s.indexOf("vec2 texelSize", s.indexOf("defined( SHADOWMAP_TYPE_PCF_SOFT )")),
+    to = s.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", from);
+  tt.ShaderChunk.shadowmap_pars_fragment =
+    s.slice(0, from) +
+    `vec2 texel = 1. / shadowMapSize, spot = shadowCoord.xy * shadowMapSize - .5, f = fract(spot), uv = (floor(spot) + .5) * texel;
+     shadow = mix(mix(texture2DCompare(shadowMap, uv, shadowCoord.z), texture2DCompare(shadowMap, uv + vec2(texel.x, 0.), shadowCoord.z), f.x),
+       mix(texture2DCompare(shadowMap, uv + vec2(0., texel.y), shadowCoord.z), texture2DCompare(shadowMap, uv + texel, shadowCoord.z), f.x), f.y);
+    ` +
+    s.slice(to);
+}
 En.toneMapping = tt.ACESFilmicToneMapping;
 En.toneMappingExposure = 1.02;
 var oo = new tt.Scene(),
@@ -7101,11 +7139,21 @@ oo.add(Af, Ai, Df);
 Ai.position.set(-9, 17, 7);
 Df.position.set(4, 7, -13);
 Ai.castShadow = !0;
-Ai.shadow.mapSize.set(2048, 2048);
+Ai.shadow.mapSize.set(1536, 1536);
 Object.assign(Ai.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 0.2, far: 53 });
 Ai.shadow.normalBias = 0.035;
 Ai.shadow.bias = -27e-5;
 Ai.shadow.radius = 2;
+// How much to draw, from everything down to what a slow device can manage: the number of dots,
+// blades in a tuft of grass, and how many pictures one drawing of the shadows lasts (0: no shadows).
+var EASE = [
+    { dots: 2e6, blades: 7, shadow: 1 },
+    { dots: 13e5, blades: 5, shadow: 1 },
+    { dots: 9e5, blades: 4, shadow: 2 },
+    { dots: 6e5, blades: 2, shadow: 2 },
+    { dots: 35e4, blades: 1, shadow: 0 },
+  ],
+  ease = 0;
 var Gi = null,
   Xi = !1,
   Uf = !1,
@@ -7214,7 +7262,7 @@ function Lr() {
   (s !== Wi || e !== ro) &&
     ((Wi = s),
     (ro = e),
-    En.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3e6 / (s * e))) * crisp),
+    En.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(EASE[ease].dots / (s * e)))),
     En.setSize(s, e, !1));
   let n = lt() >= 7 && lt() <= 11,
     i = On ? 0.46 : n ? 0.72 : 0.82,
@@ -7443,6 +7491,33 @@ function z_() {
   (level.set(goal), settle(1));
   map.needsUpdate = !0;
 }
+// Notes that the ground around x, z looks different, so only that bit has to be sent to the screen.
+var patch = null; // [left, top, right, bottom] in dots
+function mark(s, x, z, r) {
+  let e = [x - r, z - r, x + r, z + r];
+  return s ? [Math.min(s[0], e[0]), Math.min(s[1], e[1]), Math.max(s[2], e[2]), Math.max(s[3], e[3])] : e;
+}
+var snip = Ka(8, 8),
+  snipped = new xa(snip.canvas);
+function sendPatch(map, box) {
+  let s = map.image,
+    x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1])),
+    w = Math.min(s.width, Math.ceil(box[2])) - x, h = Math.min(s.height, Math.ceil(box[3])) - y;
+  if (w <= 0 || h <= 0) return;
+  if (w * h > s.width * s.height * 0.4) return void (map.needsUpdate = !0);
+  ((snip.canvas.width = w), (snip.canvas.height = h), snip.drawImage(s, x, y, w, h, 0, 0, w, h));
+  En.copyTextureToTexture(snipped, map, null, new tt.Vector2(x, s.height - y - h)); // pictures are stored upside down
+}
+var painted = 0;
+function sendGround() {
+  if (zt - painted < 0.045) return;
+  let s = oi?.userData.stripe,
+    e = s?.userData.patch;
+  if (!so && !patch && !e) return;
+  so ? (Os.material.map.needsUpdate = !0) : patch && sendPatch(Os.material.map, patch);
+  e && (sendPatch(s.material.map, e), (s.userData.patch = null));
+  ((so = !1), (patch = null), (painted = zt));
+}
 // Changes the look of one square of ground.
 function vm(s, e, t, n) {
   let i = ln,
@@ -7485,7 +7560,7 @@ function vm(s, e, t, n) {
   s !== 17 && s !== 0 && cutTurf(t, n);
   s === 0 && cutTurf(t, n);
   s === 16 && [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].forEach(([r, a]) => cutTurf(t + r, n + a));
-  so = !0;
+  patch = mark(patch, (t + 9.5) * Fs, (n + 6) * Fs, 0.6 * Fs);
 }
 // One truckload of gravel (or sand).
 function k_(s) {
@@ -7541,6 +7616,7 @@ function Ff() {
     for (let r = -384; r < 608; r += 34) (t.beginPath(), t.moveTo(r, 0), t.lineTo(r + 384, 384), t.stroke());
     t.restore();
     let i = Fc(oi, t, 0, 0.09, 0, 19, 12);
+    ((i.material.map.generateMipmaps = !1), (i.material.map.minFilter = tt.LinearFilter));
     ((i.userData.paint = t), (oi.userData.stripe = i));
   }
   if (s === 4) {
@@ -7564,7 +7640,7 @@ function Ff() {
   (layOut(), fillMoat());
 }
 function H_(s, e, t) {
-  s && (s.userData.paint.clearRect((e + 9.25) * 32, (t + 5.75) * 32, 16, 16), (s.material.map.needsUpdate = !0));
+  s && (s.userData.paint.clearRect((e + 9.25) * 32, (t + 5.75) * 32, 16, 16), (s.userData.patch = mark(s.userData.patch, (e + 9.25) * 32 + 8, (t + 5.75) * 32 + 8, 9)));
 }
 // Finds places for the six rocks and five logs, well apart and clear of where the machines start,
 // and then for five fossils in the middle of the site.
@@ -7921,8 +7997,7 @@ function us() {
 var tilt = { y: 0, pitch: 0, roll: 0, squat: 0, last: 0 },
   shake = 0,
   heap = 0, // how much the bulldozer is pushing
-  viewWide = 24,
-  crisp = 1; // drawn a little less sharp when a device cannot keep up
+  viewWide = 24;
 function pose(s, moving = !1) {
   let i = Math.sin(Y.angle), r = Math.cos(Y.angle),
     at = (e, t) => land(Y.x + r * e + i * t, Y.z - i * e + r * t),
@@ -8146,7 +8221,7 @@ function Wb(s) {
         if (![6, 16, 24, 17].includes(e) && !(inPlan(16) && nn(16) && area(Xt(), 16).some(([g, p]) => Math.abs(g - Y.x) < 0.9 && Math.abs(p - Y.z) < 0.9))) {
           (ln.save(), ln.translate(Y.x, Y.z), ln.rotate(-Y.angle), (ln.fillStyle = theme(Xt()) === SNOWY && e !== 0 ? "#2b3a4a30" : "#2a180c3c"));
           for (let g of [-1, 1]) (ln.fillRect(g * 0.665 - 0.2, -0.391, 0.4, 0.09), (ln.globalAlpha = 0.35), ln.fillRect(g * 0.665 - 0.2, -0.301, 0.4, 0.1), (ln.globalAlpha = 1));
-          (ln.restore(), (so = !0));
+          (ln.restore(), (patch = mark(patch, (Y.x + 9.5) * Fs, (Y.z + 6) * Fs, Fs)));
         }
       }
       Math.random() < s * 7 && puff(...back(1.2, (Be() - 0.5) * 1.6, tilt.y + 0.2), dusty(), 0.75, 0.24);
@@ -8959,11 +9034,10 @@ window.onblur = () => {
   (us(), _n());
 };
 document.onvisibilitychange = () => {
-  document.hidden ? (us(), _n(), eo(!1)) : eo(dt.sound);
+  ((times = []), document.hidden ? (us(), _n(), eo(!1)) : eo(dt.sound));
 };
 var U_ = 0,
   Tm = !0;
-var painted = 0;
 // The ground shakes a little when something heavy lands.
 function jolt(s) {
   if (shake <= 0) return;
@@ -8971,22 +9045,40 @@ function jolt(s) {
   Lr();
   shake && !Gi && Fn.position.add(new A(Math.sin(zt * 71), Math.sin(zt * 83), 0).multiplyScalar(shake * 0.32));
 }
-// Watches how long pictures take. A device that cannot keep up gets slightly softer ones.
-var pace = { from: 0, many: 0 };
+// Watches how long pictures take, and makes them simpler until the device can keep up.
+var times = [];
 function keepUp(s) {
-  if (!pace.from || s - pace.last > 250) return void Object.assign(pace, { from: s, last: s, many: 0 });
-  ((pace.last = s), pace.many++);
-  if (s - pace.from < 2500) return;
-  let e = (s - pace.from) / pace.many;
-  (e > 27 && crisp > 0.6 && ((crisp *= 0.85), (Wi = 0), Lr()), Object.assign(pace, { from: s, many: 0 }));
+  times.push(s);
+  let e = times.reduce((n, i) => n + i, 0);
+  if (times.length < 6 || e < 1200) return;
+  // the middle one, so a single hiccup does not count
+  let t = times.sort((n, i) => n - i)[times.length >> 1];
+  times = [];
+  // A steady 30 a second is fine. It is also all a device gives when it is saving power.
+  if (t < (ease < 2 ? 27 : 38) || ease === EASE.length - 1) return;
+  (takeItEasy(ease + (t > 90 ? 2 : 1)), Lr());
+  try {
+    localStorage.setItem("dig-build-ease", ease);
+  } catch {}
 }
+function takeItEasy(s) {
+  ease = Math.max(0, Math.min(EASE.length - 1, s));
+  let { blades: e, shadow: t } = EASE[ease];
+  (TUFT.setDrawRange(0, e * 3), (Ai.castShadow = t > 0), (Wi = 0));
+}
+var pictureAt = 0;
 function wm(s) {
-  let e = Math.min(0.05, (s - U_) / 1e3);
+  // Everything moves by the clock, in small steps, so a slow device still drives at full speed.
+  let gone = Math.max(0, s - U_),
+    whole = Math.min(0.25, gone / 1e3),
+    many = Math.max(1, Math.ceil(whole / 0.05)),
+    e = whole / many;
   if (((U_ = s), gn.open && Wi === innerWidth && ro === innerHeight && !Tm)) {
     requestAnimationFrame(wm);
     return;
   }
-  if (((Tm = !1), !gn.open)) {
+  Tm = !1;
+  for (let step = 0; step < many && !gn.open; step++) {
     clock.value += e;
     if (((zt += e), O_ < zt && (Fe("note").style.opacity = 0), Gi)) {
       let t = Gi.update(
@@ -9008,10 +9100,16 @@ function wm(s) {
     let chimney = { 0: [-3.167, 5.517, -2.637], 1: [-3.167, 5.517, -2.637], 3: [-3.167, 5.517, -2.637], 7: [2.7, 6.1, -2.3] }[Xt()];
     lt() === GARDEN && chimney && Math.random() < e * 2.2 && Y_(...chimney);
     for (let t of ks) t.arrow && (t.arrow.position.y = 1.073 + 0.135 * Math.sin(zt * 4.6 + t.x));
-    (so && zt - painted > 0.045 && ((Os.material.map.needsUpdate = !0), (so = !1), (painted = zt)), Jc && zt - B_ > 0.649 && _n(), N_(zt), kb(e));
+    (Jc && zt - B_ > 0.649 && _n(), N_(zt), kb(e));
   }
-  ((Wi !== innerWidth || ro !== innerHeight || On) && Lr(), jolt(e), En.render(oo, Fn), keepUp(s), requestAnimationFrame(wm));
+  ((Wi !== innerWidth || ro !== innerHeight || On) && Lr(), jolt(whole), sendGround());
+  En.shadowMap.needsUpdate = pictureAt++ % (EASE[ease].shadow || 1) === 0;
+  (En.render(oo, Fn), keepUp(gone), requestAnimationFrame(wm));
 }
+try {
+  // starts a little better than where it ended, in case that was only a bad day
+  takeItEasy((Number(localStorage.getItem("dig-build-ease")) || 0) - 1);
+} catch {}
 G_(Xt());
 Fe("loading").remove();
 requestAnimationFrame(wm);
