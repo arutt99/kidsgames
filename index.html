@@ -46,6 +46,9 @@ h1{margin:0;font-size:clamp(36px,7.4vmin,72px);line-height:1;letter-spacing:-.02
 @media(orientation:portrait) and (min-width:601px){#games.lots{gap:clamp(16px,2.6vmin,26px)}#games.lots li{width:min(31%,27vh)}#games.lots .game{font-size:clamp(20px,3vw,30px)}}
 @media(max-width:600px) and (orientation:portrait){#games.lots{gap:16px 14px}#games.lots li{width:min(calc(50% - 7px),24.5vh)}}
 @media(max-height:500px) and (orientation:landscape){#games.lots li{width:min(23.2% - 4px,34vh)}#games.lots .game{font-size:15px;border-radius:20px;padding:5px}#games.lots img{border-radius:15px}}
+/* Nine or ten: five per row on a wide screen, so there are still only two rows. */
+@media(orientation:landscape){#games.plenty{max-width:none}#games.plenty li{width:min(18.6% - 4px,41vh)}#games.plenty .game{font-size:clamp(15px,1.75vw,28px);border-radius:28px;padding:7px}#games.plenty img{border-radius:21px}}
+@media(max-height:500px) and (orientation:landscape){#games.plenty .game{font-size:14px;border-radius:18px;padding:5px}#games.plenty img{border-radius:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -66,6 +69,7 @@ const list=document.getElementById('games');
 list.classList.toggle('many',GAMES.length>2);
 list.classList.toggle('four',GAMES.length===4);
 list.classList.toggle('lots',GAMES.length>6);
+list.classList.toggle('plenty',GAMES.length>8);
 for(const {folder,name,color} of GAMES){
  const link=document.createElement('a'),picture=document.createElement('img'),label=document.createElement('span'),item=document.createElement('li');
  link.className='game';link.href=folder+'/index.html';link.draggable=false;link.style.setProperty('--color',color);
