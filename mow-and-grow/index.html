@@ -6590,6 +6590,26 @@ lawnUV=position.xz;`,
     };
     addEventListener("pointerup", lift);
     addEventListener("pointercancel", lift);
+    // Browsers stop sending clicks while a second finger or a palm rests on the
+    // glass, so buttons answer to the finger lifting.
+    {
+     const held=new Map();let tapped=-1e4;
+     document.addEventListener('pointerdown',e=>{
+      held.delete(e.pointerId);
+      const b=e.pointerType!=='mouse'&&e.target.closest?.('button');
+      if(b&&!b.disabled)held.set(e.pointerId,{b,at:e.timeStamp});
+     },true);
+     document.addEventListener('pointerup',e=>{
+      const q=held.get(e.pointerId);held.delete(e.pointerId);
+      if(!q||!q.b.isConnected||q.b.disabled||e.timeStamp-q.at>1500||fingers.get(e.pointerId)?.dir||!Rl.hidden&&!Rl.contains(q.b))return;
+      const a=q.b.getBoundingClientRect(),pad=14;
+      if(!a.width||e.clientX<a.left-pad||e.clientX>a.right+pad||e.clientY<a.top-pad||e.clientY>a.bottom+pad)return;
+      tapped=performance.now();q.b.click();
+     },true);
+     document.addEventListener('pointercancel',e=>held.delete(e.pointerId),true);
+     // Swallow the browser's own click for a tap that was already handled.
+     document.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()-tapped<600){e.stopImmediatePropagation();e.preventDefault()}},true);
+    }
     // A swipe that starts and ends on a button does not press it.
     ie("app").addEventListener("click", (t) => performance.now() - swiped < 60 && t.detail && (t.stopPropagation(), t.preventDefault()), !0);
     ((vn.oncontextmenu = (t) => t.preventDefault()),
