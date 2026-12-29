@@ -1283,16 +1283,23 @@ function showHand(){
 function autoMove(){
  const h=play?.h?.hint();if(!h||play.over)return;if(h.el){$(h.el).click();return}
  const S=play.S,H=play.h,pts=h.pts,end=pts[pts.length-1];H.down?.(...pts[0]);
- for(let i=1;i<pts.length;i++)for(let j=1;j<=6;j++)H.move?.(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*j/6,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*j/6);
- if(h.hold)later(()=>play?.S===S&&H.up?.(...end),h.hold);else H.up?.(...end)
+ // The last touch can win, which takes the scene away.
+ const on=()=>play?.S===S&&!play.over;
+ for(let i=1;i<pts.length;i++)for(let j=1;j<=6&&on();j++)H.move?.(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*j/6,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*j/6);
+ if(h.hold)later(()=>on()&&H.up?.(...end),h.hold);else if(on())H.up?.(...end)
 }
 function sceneDown(e){
- if(!play||play.over||!play.h||grab||!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+ if(!play||play.over||!play.h||e.button!==0||e.target.closest('button'))return;
+ if(grab){
+  // Take over from a resting palm, or from a touch whose end never reached us.
+  if(!e.isPrimary&&(grab.moved||e.timeStamp-grab.at<400))return;
+  grab=null;play.h.up?.(-999,-999);if(!play||play.over)return
+ }
  e.preventDefault();clearTimeout(handTimer);$('#hand')?.remove();
- grab={id:e.pointerId};try{$('.scene').setPointerCapture(e.pointerId)}catch(err){}
+ grab={id:e.pointerId,at:e.timeStamp,x:e.clientX,y:e.clientY};try{$('.scene').setPointerCapture(e.pointerId)}catch(err){}
  play.h.down?.(...play.S.pt(e.clientX,e.clientY))
 }
-window.addEventListener('pointermove',e=>{if(!grab||grab.id!==e.pointerId||!play||play.over)return;const all=e.getCoalescedEvents?.();for(const q of all?.length?all:[e]){if(!play||play.over)return;play.h.move?.(...play.S.pt(q.clientX,q.clientY))}});
+window.addEventListener('pointermove',e=>{if(!grab||grab.id!==e.pointerId||!play||play.over)return;if(Math.hypot(e.clientX-grab.x,e.clientY-grab.y)>12)grab.moved=true;const all=e.getCoalescedEvents?.();for(const q of all?.length?all:[e]){if(!play||play.over)return;play.h.move?.(...play.S.pt(q.clientX,q.clientY))}});
 for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(!grab||grab.id!==e.pointerId)return;grab=null;if(!play||play.over)return;play.h.up?.(...play.S.pt(e.clientX,e.clientY));if(play&&!play.over)nudge()});
 window.addEventListener('blur',()=>{if(grab&&play&&!play.over){grab=null;play.h.up?.(-999,-999)}});
 // Rubbing: adds up how far the finger has gone while it stays near a place.
@@ -1575,7 +1582,7 @@ acts.blow={name:'Blow-dry',icon:()=>img('t11'),on:'pet',start(S){
  const put=()=>{list.forEach((d,i)=>!d.gone&&move(S.$('#w'+i),d.x,d.y));move(S.$('#dry'),hx+52,hy-20)};put();message('Blow every water drop away!');meter(0);
  return {down(x,y){on=true;hx=x;hy=y},move(x,y){hx=x;hy=y},up(){on=false},
   tick(dt){if(on&&Math.random()<.2){tone(130,170,.12,.025,0,'triangle');S.fx(hx-30,hy,'spark',1)}list.forEach((d,i)=>{if(d.gone)return;const a=d.x-hx,b=d.y-hy,r=Math.hypot(a,b)||1;if(on&&r<125){const f=(1-r/140)*2300*dt;d.vx+=a/r*f;d.vy+=b/r*f}d.vx*=1-dt*2.6;d.vy*=1-dt*2.6;d.x+=d.vx*dt;d.y+=d.vy*dt;if(!sh.inside(d.x,d.y)){d.gone=true;n++;S.fx(d.x,d.y,'drop',5);sound('bub');S.$('#w'+i).remove();meter(n/total);if(n===total){$('.stage .actor').animate([{transform:'scale(1)'},{transform:'scale(1.12,1.07)'},{transform:'scale(1)'}],{duration:620});win('So soft and fluffy!')}}});put()},
-  hint(){const d=list.find(d=>!d.gone);if(!d)return;const a=d.x-260||1,b=d.y-300||1,r=Math.hypot(a,b);return {pts:[[d.x-a/r*52,d.y-b/r*52],[d.x-a/r*10,d.y-b/r*10],[d.x+a/r*50,d.y+b/r*50]],hold:250}}}
+  hint(){const d=list.find(d=>!d.gone);if(!d)return;const a=d.x-260||1,b=d.y-300||1,r=Math.hypot(a,b);return {pts:[[d.x-a/r*110,d.y-b/r*110],[d.x-a/r*14,d.y-b/r*14]],hold:400}}}
 }};
 
 // ---- Paint fancy paws ----
@@ -2029,12 +2036,13 @@ function assist(){
 }
 function love(){const el=$('.stage .pet');pose(el,id%2?'hop':'nod');sound('voice');celebrate(el,pets[id].base===2?'star':pets[id].base===5?'bubble':'heart',8)}
 function press(e){
- if(drag||locked||busy||(play&&play.h)||!e.isPrimary||e.button!==0)return;
+ if(locked||busy||(play&&play.h)||e.button!==0)return;
+ if(drag&&!e.isPrimary&&(drag.moved||e.timeStamp-drag.at<400))return; // a resting palm gives way, a moving finger does not
  e.preventDefault();if(!current){love();return}
  const el=e.currentTarget,from=!!el.dataset.use;
  if(from&&current.key==='patch')selectPatch(+el.dataset.idx);
  if(from&&current.key==='food')chooseFood(+el.dataset.idx-1);
- drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,from,moved:false,last:null,ts:0,count:0};
+ drag={pointer:e.pointerId,at:e.timeStamp,x:e.clientX,y:e.clientY,from,moved:false,last:null,ts:0,count:0};
  el.setPointerCapture?.(e.pointerId);
  if(!from){ghost(e.clientX,e.clientY);hit(e.clientX,e.clientY)}
 }
@@ -2243,6 +2251,26 @@ function findToys(){
 }
 
 lobby();
+// Browsers stop sending clicks while a second finger or a palm rests on the
+// glass, so buttons answer to the finger lifting.
+{
+ const held=new Map();let tapped=-1e4;
+ document.addEventListener('pointerdown',e=>{
+  held.delete(e.pointerId);
+  const b=e.pointerType!=='mouse'&&e.target.closest?.('button');
+  if(b&&!b.disabled&&!b.onpointerdown)held.set(e.pointerId,{b,at:e.timeStamp});
+ },true);
+ document.addEventListener('pointerup',e=>{
+  const q=held.get(e.pointerId);held.delete(e.pointerId);
+  if(!q||!q.b.isConnected||q.b.disabled||e.timeStamp-q.at>1500||pop.classList.contains('open')&&!pop.contains(q.b))return;
+  const a=q.b.getBoundingClientRect(),pad=14;
+  if(!a.width||e.clientX<a.left-pad||e.clientX>a.right+pad||e.clientY<a.top-pad||e.clientY>a.bottom+pad)return;
+  tapped=performance.now();q.b.click();
+ },true);
+ document.addEventListener('pointercancel',e=>held.delete(e.pointerId),true);
+ // Swallow the browser's own click for a tap that was already handled.
+ document.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()-tapped<600){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>

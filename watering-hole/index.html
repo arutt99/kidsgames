@@ -153,8 +153,18 @@ button:focus-visible,input:focus-visible{outline:4px solid #2a9dc0;outline-offse
  .chairs{gap:6px}.chair{padding:9px 4px 7px;border-radius:17px}.chair .face{width:52px;height:52px}.chair .label,.chair input{font-size:16px;height:32px;line-height:32px}.chair .pick button{font-size:15px;padding:0 2px}
  .cast img{width:44px;height:44px;border-width:3px}
 }
-/* A phone on its side */
-@media(orientation:landscape) and (max-height:560px){
+/* Three others along the top of a narrow phone */
+@media(orientation:portrait) and (max-width:389px){
+ #seats[data-n="4"] .seat:not([data-at=bl]){padding:5px 9px 6px 4px;column-gap:3px}
+ #seats[data-n="4"] .seat:not([data-at=bl]) .who{min-width:38px}
+ #seats[data-n="4"] .seat:not([data-at=bl]) .face{width:32px;height:32px}
+ #seats[data-n="4"] .seat:not([data-at=bl]) .name{max-width:40px;font-size:12px}
+ #seats[data-n="4"] .seat:not([data-at=bl]) .held i{width:8px}
+ #seats[data-n="4"] .seat:not([data-at=bl]) .kept{width:28px;height:42px}
+}
+@media(orientation:landscape) and (max-width:1100px){#tray{--card:104px}}
+/* A phone on its side, or a small window */
+@media(orientation:landscape) and (max-height:560px),(orientation:landscape) and (max-width:1000px){
  #tray{height:calc(var(--b) + 88px);--card:58px}#hand{bottom:calc(var(--b) + 6px);gap:6px}
  .card.picked{translate:0 -10px}
  #menu{top:calc(var(--t) + 8px);left:calc(var(--l) + 8px)}.round{width:44px;height:44px}.round svg{width:23px;height:23px}
@@ -173,6 +183,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #2a9dc0;outline-offse
  .chair{grid-template-columns:auto 1fr;padding:7px;gap:4px 7px;align-items:center}.chair .face{width:44px;height:44px}.chair .label,.chair input{height:32px;line-height:32px;font-size:16px}.chair .pick{grid-column:1/-1;flex-direction:row}.chair .pick button{min-height:32px;font-size:14px;padding:0 2px}
  .level button{min-height:38px;font-size:17px}
 }
+@media(orientation:landscape) and (max-width:600px){#tray{--card:50px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -694,6 +705,7 @@ const spring=t=>t>=1?1:1-Math.pow(2,-9*t)*Math.cos(t*13);
 // The board is a clock face: 1 at the top, then clockwise. Every arrow points the same way round,
 // from each number to the next one down, and from 1 on to 8.
 function layout(){
+ if(!ART.pictures)return; // the window can change size before the art is ready
  const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2),wideScreen=w>h;
  const top=wideScreen?0:$('seats').getBoundingClientRect().bottom,bottom=$('tray').getBoundingClientRect().top;
  if(V.w===w&&V.h===h&&V.top===top&&V.bottom===bottom&&V.dpr===dpr)return;
@@ -861,7 +873,7 @@ function drawCount(c,k){
  c.restore();
 }
 let last=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(V.w){step(dt);render()}requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;requestAnimationFrame(frame);if(V.table){step(dt);render()}}
 
 // ---------- Sound ----------
 // Everything is made on the spot: card flicks, animal calls and a quiet thumb piano.
@@ -949,7 +961,7 @@ const you=p=>seats[p].name==='You';
 const people=()=>seats.filter(s=>!s.bot).length;
 
 function setTable(){
- $('seats').replaceChildren(...seats.map((s,p)=>{
+ $('seats').dataset.n=seats.length;$('seats').replaceChildren(...seats.map((s,p)=>{
   const e=el('div','seat');e.dataset.at=SPOTS[seats.length][p];e.style.setProperty('--mat',s.mat);e.style.setProperty('--i',p-1);e.style.setProperty('--n',seats.length-1);
   const who=el('div','who'),face=el('div','face');face.style.backgroundImage=`url(${ART.people[s.art]})`;s.held=el('div','held');who.append(face,el('div','name',s.name),s.held);
   s.pile=el('div','pile');s.score=el('b','','0');const kept=el('div','kept');kept.append(s.pile,s.score);e.append(who,kept);
@@ -972,8 +984,13 @@ const note=(text,mine)=>{$('note').textContent=text;$('note').classList.toggle('
 const announce=text=>$('live').textContent=text;
 
 // ---------- Hand ----------
+// One finger drags at a time. While a card is held: which finger, where it started, and whether it has moved.
+let held=null;
+// Puts every dragged card back in the hand, so none can stay behind on the board.
+function letGo(){held=null;handCards.forEach(c=>{c.el.classList.remove('dragging');c.el.style.transform=''})}
 // Cards keep their element, so when the hand changes the others slide over to their new places.
 function showHand(kinds,open){
+ letGo();
  const box=$('hand'),before=new Map(handCards.map(c=>[c,c.el.isConnected?c.el.getBoundingClientRect().left:null])),pool=[...handCards],now=[];
  for(const kind of kinds){let i=pool.findIndex(c=>c.kind===kind);const c=i<0?newCard(kind):pool.splice(i,1)[0];now.push(c)}
  handCards=now;box.replaceChildren(...now.map(c=>c.el));
@@ -983,27 +1000,34 @@ function showHand(kinds,open){
  return now;
 }
 function newCard(kind){
- const e=el('button','card'),c={id:nextId++,kind,el:e};let start=null,drag=false;
- e.onpointerdown=v=>{if(e.disabled||v.button)return;audio();start={x:v.clientX,y:v.clientY};drag=false;e.setPointerCapture(v.pointerId)};
+ const e=el('button','card'),c={id:nextId++,kind,el:e};
+ e.onpointerdown=v=>{
+  if(e.disabled||v.button)return;
+  // A second finger can't take a card while another one is being dragged. (The first finger down is always
+  // the primary one, so if that lands again, the end of the last drag never reached us.)
+  if(held?.drag&&!v.isPrimary)return;
+  letGo();audio();held={id:v.pointerId,x:v.clientX,y:v.clientY,drag:false};e.setPointerCapture(v.pointerId);
+ };
  e.onpointermove=v=>{
-  if(!start)return;const dx=v.clientX-start.x,dy=v.clientY-start.y;
-  if(!drag&&Math.hypot(dx,dy)>14){drag=true;if(!picked.includes(c))pick(c)}
-  if(drag)picked.forEach((o,i)=>{o.el.classList.add('dragging');o.el.style.transform=`translate(${dx}px,${dy}px) rotate(${(i-(picked.length-1)/2)*4}deg)`});
+  if(held?.id!==v.pointerId)return;const dx=v.clientX-held.x,dy=v.clientY-held.y;
+  if(!held.drag&&Math.hypot(dx,dy)>14){held.drag=true;if(!picked.includes(c))pick(c,true)}
+  if(held.drag)picked.forEach((o,i)=>{o.el.classList.add('dragging');o.el.style.transform=`translate(${dx}px,${dy}px) rotate(${(i-(picked.length-1)/2)*4}deg)`});
  };
  const drop=(v,cancel)=>{
-  if(!start)return;start=null;
+  if(held?.id!==v.pointerId)return;
+  const drag=held.drag;held=null;
   if(!drag)return;
   // The click that follows a drag must not pick or drop the card again.
   e.dataset.skip='1';setTimeout(()=>delete e.dataset.skip);
   const over=!cancel&&v.clientY<$('hand').getBoundingClientRect().top-24;
-  if(over)playPicked();else picked.forEach(o=>{o.el.classList.remove('dragging');o.el.style.transform=''});
+  if(!over||!playPicked())letGo();
  };
- e.onpointerup=v=>drop(v,false);e.onpointercancel=v=>drop(v,true);
+ e.onpointerup=v=>drop(v,false);e.onpointercancel=e.onlostpointercapture=v=>drop(v,true);
  e.onclick=()=>{if(!e.disabled&&!e.dataset.skip)pick(c)};
  return c;
 }
-function pick(c){
- if(busy)return;
+function pick(c,dragging){
+ if(busy||held?.drag&&!dragging)return;
  if(picked.includes(c))picked=picked.filter(o=>o!==c);
  else picked=picked[0]?.kind===c.kind?[...picked,c]:[c];
  SFX.tap();showPicked();
@@ -1016,7 +1040,7 @@ function showPicked(){
  const prey=after[kind]>=BRAVE?preyOf(after,kind):0;preview={kind,prey};
  go.textContent=prey?`Scare ${after[prey]===1?'the':after[prey]} ${named(prey,after[prey])}!`:`Play ${n===1?'the':n} ${named(kind,n)}`;go.classList.toggle('scare',!!prey);
 }
-function clearPicked(){picked=[];preview=null;$('go').classList.add('hide');$('note').classList.remove('hide');handCards.forEach(c=>c.el.classList.remove('picked'))}
+function clearPicked(){letGo();picked=[];preview=null;$('go').classList.add('hide');$('note').classList.remove('hide');handCards.forEach(c=>c.el.classList.remove('picked'))}
 
 // ---------- Moving cards ----------
 // Sends a card across the table. back/front: 0 is the back of a card.
@@ -1078,8 +1102,8 @@ async function askPlayer(p,mine){
 }
 const KIND_LIST=hand=>'Cards: '+hand.map(k=>`${k} ${ANIMALS[k].name}`).join(', ');
 function playPicked(){
- if(busy||!picked.length||!answer)return;
- busy=true;const move=picked[0].kind*10+picked.length,ok=answer;answer=null;ok(move);
+ if(busy||!picked.length||!answer)return false;
+ busy=true;const move=picked[0].kind*10+picked.length,ok=answer;answer=null;ok(move);return true;
 }
 async function act(kind,count,mine){
  const p=game.turn,s=seats[p],shown=p===viewer,before=game.hands[p].slice(),chosen=picked.slice(),o=V.spots[kind];
@@ -1207,9 +1231,12 @@ function lessons(done,page=0){
 
 // ---------- Start ----------
 $('go').onclick=()=>{audio();playPicked()};$('menu').onclick=pause;
-// Tapping a pile plays the picked cards there, or picks a card for it.
+// Tapping a pile plays the picked cards there, or picks a card for it. A palm that rested there is not a tap.
+const touched=new Map();
+canvas.onpointerdown=e=>touched.set(e.pointerId,e.timeStamp);canvas.onpointercancel=e=>touched.delete(e.pointerId);
 canvas.onpointerup=e=>{
- if(busy)return;audio();
+ const at=touched.get(e.pointerId);touched.delete(e.pointerId);
+ if(busy||held?.drag||at===undefined||e.timeStamp-at>1500)return;audio();
  const k=V.spots.findIndex(o=>o&&Math.abs(e.clientX-o.x)<V.cw*.8&&Math.abs(e.clientY-o.y)<V.ch*.62);
  if(k<1){if(picked.length){clearPicked();showPicked()}return}
  if(picked[0]?.kind===k)return playPicked();
@@ -1222,7 +1249,30 @@ addEventListener('keydown',e=>{
  else if(!busy&&/^[1-8]$/.test(e.key)){const c=handCards.find(c=>c.kind===+e.key&&!picked.includes(c));if(c)pick(c)}
 });
 addEventListener('resize',()=>requestAnimationFrame(layout));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){store();ac?.suspend().catch(()=>{})}else if(ac)audio()});
+// After a turn of the iPad the safe areas can settle a moment later than the window size.
+if(window.ResizeObserver){const o=new ResizeObserver(()=>requestAnimationFrame(layout));for(const e of[document.documentElement,$('seats'),$('tray')])o.observe(e)}
+// Browsers stop sending clicks while a second finger or a palm rests on the
+// glass, so buttons answer to the finger lifting.
+{
+ const down=new Map();let tapped=-1e4;
+ document.addEventListener('pointerdown',e=>{
+  down.delete(e.pointerId);
+  const b=e.pointerType!=='mouse'&&e.target.closest?.('button');
+  if(b&&!b.disabled)down.set(e.pointerId,{b,at:e.timeStamp});
+ },true);
+ document.addEventListener('pointerup',e=>{
+  const q=down.get(e.pointerId),cover=$('cover');down.delete(e.pointerId);
+  if(!q||!q.b.isConnected||q.b.disabled||e.timeStamp-q.at>1500||held?.drag||!cover.classList.contains('hide')&&!cover.contains(q.b))return;
+  const a=q.b.getBoundingClientRect(),pad=14;
+  if(!a.width||e.clientX<a.left-pad||e.clientX>a.right+pad||e.clientY<a.top-pad||e.clientY>a.bottom+pad)return;
+  tapped=performance.now();q.b.click();
+ },true);
+ document.addEventListener('pointercancel',e=>down.delete(e.pointerId),true);
+ // Swallow the browser's own click for a tap that was already handled.
+ document.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()-tapped<600){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
+addEventListener('blur',letGo);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){letGo();store();ac?.suspend().catch(()=>{})}else if(ac)audio()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.fonts.load('600 40px Fredoka').catch(()=>{}).then(()=>{
  buildArt();ART.pictures=ART.cards.map((u,k)=>k?paintCard(k):paintBack());document.documentElement.style.setProperty('--back',`url(${ART.cards[0]})`);

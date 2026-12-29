@@ -190,31 +190,54 @@ $('pages').onclick=()=>{
  })
  $('summary').textContent=mode.value+' • '+done+' of '+data.length+' complete';if(!book.open)book.showModal();book.scrollTop=0
 }
-let fingers=new Map(),start,moved
+// A finger is a tap until something moves. A palm resting on the picture stays still, so taps still count.
+let fingers=new Map(),taps=new Map()
 const distance=()=>{let [p,q]=[...fingers.values()];return Math.hypot(p[0]-q[0],p[1]-q[1])||1}
 function pos(e){let r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 view.onpointerdown=e=>{
  e.preventDefault()
  if(e.button!==0)return
- view.setPointerCapture(e.pointerId);start=pos(e);fingers.set(e.pointerId,start);moved=fingers.size>1
+ view.setPointerCapture(e.pointerId);let p=pos(e);if(e.isPrimary){fingers.clear();taps.clear()}
+ taps.forEach(t=>t.quick=true);taps.set(e.pointerId,{p,at:e.timeStamp,quick:fingers.size>0});fingers.set(e.pointerId,p)
 }
 view.onpointermove=e=>{
  let old=fingers.get(e.pointerId);if(!old)return
- let p=pos(e)
+ let p=pos(e),t=taps.get(e.pointerId)
+ if(t&&Math.hypot(p[0]-t.p[0],p[1]-t.p[1])>7)taps.clear()
  if(fingers.size===2){
  let d=distance();fingers.set(e.pointerId,p);let [a,b]=[...fingers.values()]
  zoom(distance()/d,(a[0]+b[0])/2,(a[1]+b[1])/2)
  }else{
- if(Math.hypot(p[0]-start[0],p[1]-start[1])>7)moved=true
- if(moved){x+=p[0]-old[0];y+=p[1]-old[1];draw()}
+ if(!taps.has(e.pointerId)){x+=p[0]-old[0];y+=p[1]-old[1];draw()}
  fingers.set(e.pointerId,p)
  }
 }
-view.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
+view.onpointercancel=e=>{fingers.delete(e.pointerId);taps.clear()}
 view.onpointerup=e=>{
- if(!fingers.delete(e.pointerId)||moved||fingers.size)return
+ let t=taps.get(e.pointerId);taps.delete(e.pointerId)
+ if(!fingers.delete(e.pointerId)||!t||t.quick&&e.timeStamp-t.at>350)return
  let [a,b]=pos(e);hit((a-x)*384/W/scale,(b-y)*256/H/scale)
 }
 view.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.002),...pos(e))}
+// Browsers stop sending clicks while a second finger or a palm rests on the
+// glass, so buttons answer to the finger lifting.
+{
+ const held=new Map();let tapped=-1e4;
+ document.addEventListener('pointerdown',e=>{
+  held.delete(e.pointerId);
+  const b=e.pointerType!=='mouse'&&e.target.closest?.('button');
+  if(b&&!b.disabled&&b.id!=='full')held.set(e.pointerId,{b,at:e.timeStamp});
+ },true);
+ document.addEventListener('pointerup',e=>{
+  const q=held.get(e.pointerId);held.delete(e.pointerId);
+  if(!q||!q.b.isConnected||q.b.disabled||e.timeStamp-q.at>1500||(finish.open?!finish.contains(q.b):book.open&&!book.contains(q.b)))return;
+  const a=q.b.getBoundingClientRect(),pad=14;
+  if(!a.width||e.clientX<a.left-pad||e.clientX>a.right+pad||e.clientY<a.top-pad||e.clientY>a.bottom+pad)return;
+  tapped=performance.now();q.b.click();
+ },true);
+ document.addEventListener('pointercancel',e=>held.delete(e.pointerId),true);
+ // Swallow the browser's own click for a tap that was already handled.
+ document.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()-tapped<600){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
 measure();shown=[view.clientWidth,view.clientHeight];openPage(state.page)
 </script></html>
